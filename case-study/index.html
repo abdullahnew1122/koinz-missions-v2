@@ -20,7 +20,7 @@ body{overflow-x:hidden}
 .label b{color:#fff;font-weight:700}
 
 /* floating background coins (depth = blur) */
-.bgc{position:absolute;width:var(--s);aspect-ratio:1;background:url(assets/coin.svg) center/contain no-repeat;opacity:.55;filter:blur(var(--b));
+.bgc{position:absolute;width:var(--s);aspect-ratio:1;background:url(/case-study/assets/coin.svg) center/contain no-repeat;opacity:.55;filter:blur(var(--b));
   animation:float var(--d) ease-in-out infinite alternate, spinSlow calc(var(--d)*2.2) linear infinite;will-change:transform}
 @keyframes float{to{translate:0 -26px}}
 @keyframes spinSlow{to{rotate:360deg}}
@@ -31,7 +31,7 @@ body{overflow-x:hidden}
 @keyframes breathe{50%{transform:scale(1.08);opacity:.8}}
 .coin3d{position:absolute;inset:0;perspective:900px}
 .coin{position:absolute;inset:0;transform-style:preserve-3d;filter:drop-shadow(0 30px 40px rgba(0,0,0,.45))}
-.coin i{position:absolute;inset:0;background:url(assets/coin.svg) center/contain no-repeat;backface-visibility:hidden}
+.coin i{position:absolute;inset:0;background:url(/case-study/assets/coin.svg) center/contain no-repeat;backface-visibility:hidden}
 .coin i.back{transform:rotateY(180deg)}
 .coin i.edge{inset:0 calc(50% - 7px);background:linear-gradient(90deg,#C37E10,#FDC749 40%,#FFDE9C 50%,#FDC749 60%,#C37E10);border-radius:8px;transform:rotateY(90deg);backface-visibility:visible}
 .coin.spin{animation:spin var(--t,1.2s) linear infinite}
@@ -49,7 +49,7 @@ body{overflow-x:hidden}
 @keyframes spark{0%{opacity:0;transform:translate(0,0) scale(.4)}30%{opacity:1}100%{opacity:0;transform:translate(var(--x),var(--y)) scale(1.2) rotate(90deg)}}
 
 /* the K */
-.k{position:absolute;left:50%;top:50%;width:140%;aspect-ratio:1;translate:-50% -52%;background:url(assets/k-hero.png) center/contain no-repeat;
+.k{position:absolute;left:50%;top:50%;width:140%;aspect-ratio:1;translate:-50% -52%;background:url(/case-study/assets/k-hero.png) center/contain no-repeat;
   opacity:0;transform:scale(.3) translateY(60px);transition:none}
 .k.in{opacity:1;transform:none;transition:transform .9s cubic-bezier(.2,1.6,.4,1),opacity .25s}
 .k.idle{animation:bob 3.2s ease-in-out infinite}

@@ -154,7 +154,10 @@ svg{display:block}
 #bar .x{width:28px;height:28px;border-radius:50%;background:var(--g1);flex:none;display:grid;place-items:center}
 
 /* popup (blurred home behind) */
-#popup{position:absolute;inset:0;z-index:20;display:none;flex-direction:column;align-items:center;justify-content:center;background:rgba(0,0,0,.45);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+#popup{position:absolute;inset:0;z-index:20;display:none;flex-direction:column;align-items:center;justify-content:center;background:rgba(0,0,0,.45)}
+/* blur Home itself (slightly zoomed) instead of a backdrop blur: no light halo at the screen edges */
+#home{transition:filter .3s,transform .3s}
+body:has(#popup.on) #home{filter:blur(10px);transform:scale(1.14)}
 #popup.on{display:flex;animation:fade .35s}
 .bub{position:relative;background:#fff;border-radius:20px;padding:12px 22px 14px;text-align:center;animation:popIn .5s cubic-bezier(.3,1.5,.5,1) .15s both;z-index:2}
 .bub b{display:block;font-size:21px;font-weight:700}.bub span{font-size:14px;color:var(--g6)}

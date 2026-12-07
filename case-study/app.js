@@ -100,6 +100,7 @@ function layout() {
     let isPin = el.dataset.pin != null, size = base * (+el.dataset.ks || 1);
     if (isPin) { y = pinTop + (+el.dataset.pin + .5) * seg + vh * .5; if (mobile) { x = vw * .5; size = base * 1.9; y -= vh * .02; } }
     else if (el.dataset.ky) y = top + r.height * +el.dataset.ky;
+    else if (el.dataset.kyd && !mobile) y = top + r.height * +el.dataset.kyd; // desktop: park beside the heading
     else if (mobile) { y = top + 64; x = vw - 26; size = base * .62; } // phones: the K peeks in from the right edge, clear of the text
     else y = top + r.height * .5;
     if (mobile && el.dataset.ky) { size = base * (+el.dataset.ks || 1) * 1.2; }
@@ -292,4 +293,6 @@ function slideProps(idx) {
     host.appendChild(img); setTimeout(() => img.classList.add('in'), 120 + i * 90);
   });
 }
-
+/* 08 · scale the coded widget screens to their card */
+function fitEscr() { document.querySelectorAll('.escr').forEach(e => { const s = e.clientWidth / 300; e.firstElementChild.style.transform = `scale(${s})`; }); }
+addEventListener('resize', fitEscr); fitEscr(); addEventListener('load', fitEscr);

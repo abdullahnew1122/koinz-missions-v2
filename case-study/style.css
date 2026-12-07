@@ -194,9 +194,31 @@ h2{font-size:clamp(32px,4.6vw,58px);font-weight:700;letter-spacing:-.02em;line-h
 /* 08 entries */
 .entries{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:44px}
 .entries article{background:#fff;border-radius:22px;padding:14px 14px 22px;box-shadow:0 10px 30px rgba(0,0,0,.05)}
-.entries img{display:block;width:100%;aspect-ratio:300/650;object-fit:cover;border-radius:16px;margin-bottom:16px;background:#f4ede4}
-.entries i{font-style:normal;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--o);color:#fff;font-weight:700;margin-bottom:14px}
-.entries b{font-size:17px}.entries p{color:var(--g6);margin-top:6px;line-height:1.45;font-size:15px}
+.entries article>img,.escr{display:block;width:100%;aspect-ratio:300/650;object-fit:cover;border:6px solid #111;border-radius:30px;margin-bottom:16px;background:#111;box-shadow:0 14px 30px rgba(0,0,0,.14)}
+/* 08 · coded screens for the widget entry points (same widgets as section 07) */
+.escr{position:relative;overflow:hidden}
+.esin{position:absolute;left:0;top:0;width:300px;height:650px;transform-origin:0 0;display:flex;flex-direction:column;gap:12px;padding:46px 14px 0}
+.esin.wall{background:url(/assets/wallpaper.jpg) center/cover}
+.esb{position:absolute;left:24px;top:14px;color:#fff;font-size:14px}
+.esin:before{content:"";position:absolute;left:50%;top:10px;width:84px;height:24px;border-radius:14px;background:#000;transform:translateX(-50%)}
+.esin .wbig{min-height:150px;padding:14px}.esin .wbig b{font-size:20px}.esin .wkeys img{width:24px}
+.egrid{display:grid;grid-template-columns:132px 1fr 1fr;grid-template-rows:60px 60px;gap:12px}
+.egrid .wsmall{grid-row:1/3;height:132px;padding:12px}
+.egrid>span,.eicons>span{border-radius:15px;background:rgba(255,255,255,.28)}
+.egrid>span.k{background:var(--o);color:#fff;font-size:26px;font-weight:700;line-height:60px;text-align:center}
+.eicons{display:grid;grid-template-columns:repeat(4,1fr);gap:14px 12px;margin-top:6px}.eicons>span{aspect-ratio:1}
+.edock{position:absolute;left:12px;right:12px;bottom:12px;height:70px;border-radius:26px;background:rgba(255,255,255,.3)}
+.lockw{align-items:center;color:#fff}
+.edate{margin-top:14px;font-size:15px;font-weight:500}.etime{font-size:74px;font-weight:700;line-height:1;letter-spacing:-2px}
+.elock{margin-top:auto;margin-bottom:58px;width:100%;display:flex;flex-direction:column;gap:8px;color:#1e1e1e}
+.esin .live{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.92);border-radius:20px;padding:8px 12px}
+.esin .live .av{height:40px}.esin .live .ft b{font-size:13px}.esin .live small{font-size:10px}.esin .dots3{gap:8px}.esin .dots3 i{width:7px;height:7px}.esin .dots3 i.on{width:13px;height:13px}
+.enotif{display:flex;gap:10px;background:rgba(250,246,242,.85);border-radius:20px;padding:10px 12px;font-size:11px;line-height:1.35}
+.enotif .ik{flex:none;width:30px;height:30px;border-radius:8px;background:var(--o);color:#fff;font-weight:800;display:grid;place-items:center}
+.enotif small{color:#777}.enotif b{display:block;font-size:12px}.enotif p{margin:0}
+.ebar{position:absolute;left:50%;bottom:8px;width:110px;height:4px;border-radius:2px;background:#fff;transform:translateX(-50%)}
+.entries article>i{font-style:normal;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--o);color:#fff;font-weight:700;margin-bottom:14px}
+.entries article>b{font-size:17px}.entries article>p{color:var(--g6);margin-top:6px;line-height:1.45;font-size:15px}
 
 /* 09 blender */
 .blender{margin-top:46px;border-radius:18px;box-shadow:0 30px 60px rgba(0,0,0,.2);width:100%}
@@ -236,7 +258,7 @@ h2{font-size:clamp(32px,4.6vw,58px);font-weight:700;letter-spacing:-.02em;line-h
   .wcol{min-width:0}.wrow2{grid-template-columns:minmax(0,1fr);gap:12px}.wrow2>*{min-width:0}.wrow2 .wsmall{width:150px}.wcap{flex-direction:column;gap:4px}
   .sec{padding-top:78px;padding-bottom:78px}
   .skills{margin-top:10px}
-  .entries{grid-template-columns:1fr 1fr;gap:12px}.entries article{padding:8px 8px 14px}.entries b{font-size:15px}.entries p{font-size:13px}.entries i{width:26px;height:26px;font-size:13px;margin-bottom:8px}
+  .entries{grid-template-columns:1fr 1fr;gap:12px}.entries article{padding:8px 8px 14px}.entries article>img,.escr{border-width:4px;border-radius:22px}.entries article>b{font-size:15px}.entries article>p{font-size:13px}.entries article>i{width:26px;height:26px;font-size:13px;margin-bottom:8px}
   .row,.row.flip{grid-template-columns:1fr;padding:0;gap:20px}
   .row.flip .rtext{order:0}
   .rtext{padding-top:110px}

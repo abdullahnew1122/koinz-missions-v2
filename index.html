@@ -10,7 +10,7 @@
 <style>
 /* Koinz Design System tokens */
 :root{
-  --o:#FF9000;--o6:#CC7300;--o50:#FFF4E6;--o100:#FFE9CC;--peach:#FFF3E6;
+  --o:#FF9000;--o6:#CC7300;--o50:#FFF4E6;--o100:#FFE9CC;--peach:#FFF4E6;
   --p:#470C79;--p4:#8B3FD9;
   --ink:#212121;--g7:#616161;--g6:#757575;--g5:#9E9E9E;--g3:#E0E0E0;--g2:#EEEEEE;--g1:#F5F5F5;
   --green:#1B9A59;--green50:#E8F7EF;--gold1:#FDD46A;--gold2:#E09830;
@@ -97,19 +97,21 @@ svg{display:block}
 .loc small{display:block;font-size:12px;color:var(--g7)}
 .loc b{display:flex;align-items:center;gap:6px;font-size:15px;font-weight:500}
 .wallet{display:flex;align-items:center;gap:6px;background:#fff;border-radius:24px;padding:5px 12px 5px 5px;font-size:15px;font-weight:500;box-shadow:0 1px 4px rgba(0,0,0,.05)}
-.wallet .coin{width:30px;height:30px;border-radius:50%;background:var(--o100);display:grid;place-items:center}
+.wallet .coin{width:32px;height:32px;border-radius:50%}
 .search{display:flex;align-items:center;gap:8px;margin:0 16px;height:44px;border-radius:24px;background:#fff;border:1px solid var(--g2);padding:0 6px 0 14px;color:var(--g5);font-size:14px}
-.search .tg{margin-left:auto;display:flex;gap:2px;background:var(--g1);border-radius:20px;padding:3px}
+.search .tg{margin-left:auto;height:34px;width:69px}
 .search .tg i{font-style:normal;font-size:11px;padding:4px 8px;border-radius:16px;color:var(--g6)}
 .search .tg i.on{background:#fff}
-.banner{display:flex;justify-content:space-between;align-items:center;padding:16px 16px 6px}
-.banner b{display:block;font-size:17px;font-weight:700}
-.banner span{font-size:15px}.banner em{font-style:normal;color:var(--o);font-weight:700}
-.banner .on{display:inline-block;margin-top:12px;background:var(--o);color:#fff;font-size:12px;font-weight:500;padding:4px 12px;border-radius:20px}
-.pager{display:flex;justify-content:center;gap:4px}.pager i{width:6px;height:6px;border-radius:3px;background:#fff}.pager i.on{width:6px;background:var(--ink)}
+.banner{display:flex;justify-content:space-between;align-items:center;padding:10px 0 0 16px;position:relative;height:128px}
+.banner .bag{position:absolute;right:0;top:0;width:175px;height:128px}
+.banner>div{position:relative;z-index:1}
+.banner b{display:block;font-size:18px;font-weight:700;color:#331D00}
+.banner span{font-size:16px;color:#331D00}.banner em{font-style:normal;color:var(--o);font-weight:700}
+.banner .on{display:inline-block;margin-top:16px;background:var(--o);color:#fff;font-size:13px;font-weight:500;padding:4px 12px;border-radius:20px;box-shadow:0 0 0 3px #fff}
+.pager{display:flex;justify-content:center;gap:5px;background:#fff;border-radius:10px;padding:4px 6px;width:max-content;margin:2px auto 0}.pager i{width:5px;height:5px;border-radius:3px;background:var(--g3)}.pager i.on{width:6px;height:6px;background:#1A0A2E}
 .sec{display:flex;justify-content:space-between;align-items:center;padding:16px 16px 10px}
 .sec b{font-size:16px;font-weight:500}.sec span{font-size:14px;display:flex;gap:6px;align-items:center}
-.rc{margin:0 16px 18px}
+.rc{margin:0 16px 18px}.rc img{width:100%;display:block}
 .rc .img{position:relative;height:150px;border-radius:14px;background:center/cover}
 .rc .tags{position:absolute;left:8px;top:8px;display:flex;flex-direction:column;gap:5px;align-items:flex-start}
 .rc .tags span{font-size:11px;font-weight:500;border-radius:12px;padding:3px 8px 3px 6px;display:flex;gap:4px;align-items:center}
@@ -117,11 +119,11 @@ svg{display:block}
 .rc .fav{position:absolute;right:8px;bottom:8px;width:30px;height:30px;border-radius:50%;background:#4E7D45;display:grid;place-items:center;color:#fff;font-size:13px}
 .rc .nm{display:flex;justify-content:space-between;margin-top:8px;font-weight:500;font-size:15px}
 .rc .mt{font-size:12px;color:var(--g6);margin-top:2px}
-.nav{display:flex;flex:none;background:#fff;border-top:1px solid var(--g2);padding:8px 0 26px;position:relative;z-index:4}
+.nav{flex:none;background:#fff;position:relative;z-index:4;padding-bottom:20px}.nav img{width:100%;display:block}
 .nav div{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:var(--g5)}
 .nav .act{color:var(--o)}
-#peek{position:absolute;left:0;bottom:66px;width:127px;height:159px;overflow:hidden;z-index:3;cursor:pointer}
-#peek .hold{position:absolute;inset:0;transform:translate(-125px,70px) rotate(-20deg);transition:transform .7s cubic-bezier(.3,1.35,.5,1)}
+#peek{position:absolute;left:0;bottom:84px;width:127px;height:159px;overflow:hidden;z-index:3;cursor:pointer}
+#peek .hold{position:absolute;inset:0;transform:translate(-14px,52px) rotate(-8deg);transition:transform .7s cubic-bezier(.3,1.35,.5,1)}
 #peek.out .hold{transform:none}
 #peek.hide{display:none}
 #mIcon{position:absolute;right:122px;top:4px;width:36px;height:50px;cursor:pointer;display:none;z-index:4}
@@ -246,30 +248,24 @@ svg{display:block}
     <div class="hrow">
       <div class="loc"><small>Pickup from</small><b><svg width="18" height="18" viewBox="0 0 24 24"><path d="M12 2a7.5 7.5 0 0 0-7.5 7.5C4.5 15 12 22 12 22s7.5-7 7.5-12.5A7.5 7.5 0 0 0 12 2z" fill="#FF9000"/><circle cx="12" cy="9.5" r="3" fill="#fff"/></svg>Al Manial Al sharki <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#212121" stroke-width="2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></b></div>
       <div id="mIcon"><div class="ch" id="iconChar"></div><span class="badge" id="iconBadge">0/3</span></div>
-      <div class="wallet"><span class="coin"><svg width="18" height="18" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5" fill="#FF9000"/><path d="M9 7v10M9 12l5-5M10.5 11l4 6" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg></span><span class="sar">⃁</span>400</div>
+      <div class="wallet"><img class="coin" src="assets/wallet-k.png" alt=""><span class="sar">⃁</span>400</div>
     </div>
-    <div class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#9E9E9E" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5" stroke-linecap="round"/></svg>Search food, resturant<span class="tg"><i>Map</i><i class="on">▦</i></span></div>
+    <div class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#9E9E9E" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5" stroke-linecap="round"/></svg>Search food, resturant<img class="tg" src="assets/map-toggle.png" alt="Map"></div>
     <div class="banner">
       <div><b>Self Pickup</b><span>up to <em>20%</em> off</span><br><span class="on">Order Now</span></div>
-      <svg width="110" height="96" viewBox="0 0 110 96"><g opacity=".35" stroke="#FF9000" stroke-width="3"><path d="M5 70 55 92 105 70M20 40l35 20 35-20"/></g><path d="M38 30h40l6 52H32z" fill="#FF9000"/><path d="M38 30l8-12h40l-8 12z" fill="#FFB24D"/><path d="M78 30l8-12 6 56-8 8z" fill="#E07B00"/><path d="M52 46v22M52 57l9-10M55 55l7 13" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>
+      <img class="bag" src="assets/banner-bag.png" alt="">
     </div>
-    <div class="pager"><i class="on"></i><i></i><i></i></div>
+    <div class="pager"><i class="on"></i><i></i><i></i><i></i></div>
   </div>
   <div class="scroll" id="hscroll">
     <div class="sec"><b>Recommended for you</b><span>See all <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#212121" stroke-width="2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg></span></div>
-    <div class="rc"><div class="img" style="background-image:url(assets/kabsa.jpg)"><div class="tags"><span class="t1">✓ 30% Discount: K30</span><span class="t2">◎ 10% off gold member</span></div><span class="fav">⁒</span></div><div class="nm"><span>Restaurant Name</span><span>★ 4.2</span></div><div class="mt">10 min • 16.4K followers</div></div>
-    <div class="rc"><div class="img" style="background-image:url(assets/allvegan-light.jpg)"><div class="tags"><span class="t1">✓ 30% Discount: K30</span><span class="t2">◎ 10% off gold member</span></div><span class="fav">⁒</span></div><div class="nm"><span>Restaurant Name</span><span>★ 4.5</span></div><div class="mt">15 min • 9.8K followers</div></div>
-    <div class="rc"><div class="img" style="background-image:url(assets/tazaj.jpg)"><div class="tags"><span class="t1">✓ 30% Discount: K30</span></div><span class="fav">⁒</span></div><div class="nm"><span>Restaurant Name</span><span>★ 4.7</span></div><div class="mt">20 min • 21K followers</div></div>
+    <div class="rc"><img src="assets/rest-card.jpg" alt="Restaurant"></div>
+    <div class="rc"><img src="assets/rest-card.jpg" alt="Restaurant"></div>
+    <div class="rc"><img src="assets/rest-card.jpg" alt="Restaurant"></div>
   </div>
   <div id="peek"><div class="hold"><div class="ch" id="peekChar"></div></div></div>
   <div id="tip">Your mission lives here</div>
-  <nav class="nav">
-    <div class="act"><svg width="24" height="24" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#FF9000"/><path d="M10 7v10M10 12l4.5-5M11.5 11l3.5 6" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>Home</div>
-    <div><svg width="24" height="24" viewBox="0 0 24 24" fill="#9E9E9E"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z" opacity=".9"/></svg>Map</div>
-    <div><svg width="24" height="24" viewBox="0 0 24 24" fill="#9E9E9E"><rect x="3" y="8" width="18" height="5" rx="1.5"/><rect x="5" y="13" width="14" height="8" rx="1.5"/></svg>Gifts</div>
-    <div><svg width="24" height="24" viewBox="0 0 24 24" fill="#9E9E9E"><rect x="3" y="5" width="18" height="15" rx="4"/><path d="m10 10 5 2.5-5 2.5z" fill="#fff"/></svg>Reels</div>
-    <div><svg width="24" height="24" viewBox="0 0 24 24" fill="#9E9E9E"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z"/></svg>Account</div>
-  </nav>
+  <nav class="nav"><img src="assets/navbar.png" alt="Home, Map, Gifts, Reels, Account"></nav>
   <div id="bar">
     <div class="av"><div class="ch" id="barChar"></div></div>
     <div><div class="t1">Free Koinz</div><div class="t2" id="barSub">1/3 keys · 2d left</div></div>

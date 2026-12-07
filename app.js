@@ -92,7 +92,7 @@ setTimeout(() => { if (AC && AC.state === 'running') dropNotif(); }, 1500);
 
 /* ---------- 2 · loader ---------- */
 $('notif').addEventListener('click', async () => {
-  ac() && AC.resume(); SFX.tap(); buzz(15);
+  ac() && AC.resume(); buzz(15);
   show('loader', 'fade'); requestAnimationFrame(() => requestAnimationFrame(() => $('loader').classList.add('go')));
   await wait(1900); $('loader').classList.remove('go');
   show('home', 'fade'); await wait(450); openPopup();
@@ -106,9 +106,9 @@ function onHome() {
 }
 function openPopup() { $('popup').classList.add('on'); stopPeek(); SFX.pop(); buzz(20); setTimeout(() => talk($('popChar'), 1200), 500); }
 function closePopup() { $('popup').classList.remove('on'); }
-$('later').addEventListener('click', () => { SFX.tap(); closePopup(); startPeek(); });
+$('later').addEventListener('click', () => { closePopup(); startPeek(); });
 $('popup').addEventListener('click', e => { if (e.target === $('popup')) { closePopup(); startPeek(); } });
-$('seeMission').addEventListener('click', () => { SFX.tap(); buzz(15); closePopup(); show('details'); });
+$('seeMission').addEventListener('click', () => { buzz(10); closePopup(); show('details'); });
 
 // until the mission starts, the caged K peeks in and out of the bottom corner
 let peekT = null;
@@ -116,15 +116,15 @@ function startPeek() {
   stopPeek(); if (S.started) return;
   const cycle = async () => {
     if (S.started || cur !== 'home' || $('popup').classList.contains('on')) return;
-    $('peek').classList.add('out'); SFX.pop(); talk($('peekChar'), 600); look($('peekChar'), 2.5, -1);
+    $('peek').classList.add('out'); talk($('peekChar'), 600); look($('peekChar'), 2.5, -1);
     await wait(2600); $('peek').classList.remove('out');
     peekT = setTimeout(cycle, 3200);
   };
   peekT = setTimeout(cycle, 900);
 }
 function stopPeek() { clearTimeout(peekT); $('peek').classList.remove('out'); }
-$('peek').addEventListener('click', () => { SFX.tap(); openPopup(); });
-$('mIcon').addEventListener('click', () => { SFX.tap(); buzz(15); $('tip').classList.remove('on'); openProgress(); });
+$('peek').addEventListener('click', () => { openPopup(); });
+$('mIcon').addEventListener('click', () => { buzz(10); $('tip').classList.remove('on'); openProgress(); });
 
 /* ---------- floating bar → icon next to the wallet ---------- */
 function renderBar() {
@@ -165,12 +165,12 @@ function openProgress() {
   show('progress'); setTimeout(() => talk($('progChar'), 700), 400);
 }
 const ACT = {
-  closeDetails() { SFX.tap(); show('home'); if (!S.started) startPeek(); },
+  closeDetails() { show('home'); if (!S.started) startPeek(); },
   letsGo() { SFX.coin(); buzz([20, 40, 20]); S.started = true; stopPeek(); openProgress(); setTimeout(() => toast('Mission started · order from a new café'), 500); },
-  home() { SFX.tap(); show('home'); },
-  details() { SFX.tap(); show('details'); },
+  home() { show('home'); },
+  details() { show('details'); },
   async order() {
-    if (S.busy) return; S.busy = true; SFX.tap(); buzz(15);
+    if (S.busy) return; S.busy = true; buzz(15);
     toast('Order placed ✓'); await wait(700);
     show('home', 'fade'); await wait(500);
     S.keys++; await keyMoment();
@@ -179,7 +179,7 @@ const ACT = {
     S.busy = false;
   },
   claim() { SFX.coin(); buzz(30); toast('Your voucher is waiting in Gifts 🎁'); S.done = true; setTimeout(() => show('home', 'fade'), 900); },
-  backHome() { SFX.tap(); S.done = true; show('home', 'fade'); }
+  backHome() { S.done = true; show('home', 'fade'); }
 };
 document.addEventListener('click', e => { const h = e.target.closest('[data-act]'); if (h) ACT[h.dataset.act](); });
 

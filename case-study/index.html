@@ -14,7 +14,7 @@
 
 <!-- the dashed track + the travelling K live on top of the whole page -->
 <svg id="track" aria-hidden="true"><path id="trackPath"/></svg>
-<div id="tk" aria-hidden="true"><div class="tkin" id="tkin"><div class="ch" id="tkChar"></div></div></div>
+<div id="tk" aria-hidden="true"><div class="tkin" id="tkin"><div class="ch lay" id="tkA"></div><div class="ch lay" id="tkB"></div></div></div>
 
 <!-- 00 · INTRO -->
 <section class="intro" id="intro" data-k="hero" data-kx=".5" data-ky=".46" data-ks="1.55">
@@ -56,26 +56,20 @@
   </div>
 </section>
 
-<!-- 02 · ENDLESS IDEAS (pinned: 5 scrolls swap the K, the bubble and the background) -->
+<!-- 02 · ENDLESS IDEAS (pinned: the K stays centre stage and spins into a new job on every scroll) -->
 <section class="pin" id="ideas">
   <div class="pinStage" id="pinStage">
-    <div class="wrap pinwrap">
-      <div class="pintext">
-        <span class="tag">02 · WHY A CHARACTER</span>
-        <h2>One character. Endless ideas.</h2>
-        <p class="lead">A logo gets seen. A character gets loved. Scroll: the same K, a new job each time.</p>
-        <div class="slide" id="slideTxt"><span class="num" id="sNum">01 / 05</span><h3 id="sTitle">Talks to you on screen</h3><p id="sBody">Instead of a cold message, Koinz does the talking.</p></div>
-        <div class="sdots" id="sDots"><i class="on"></i><i></i><i></i><i></i><i></i></div>
-      </div>
-      <div class="pinart"><div class="bubble" id="bubble">Hey! Your order is on its way.</div></div>
-    </div>
+    <div class="bigword" id="bigword">Talk</div>
+    <div class="pinhead"><span class="tag">02 · WHY A CHARACTER</span><h2>One character. Endless ideas.</h2><p class="lead">A logo gets seen. A character gets loved. Scroll: the same K, a new job each time.</p></div>
+    <div class="bubble" id="bubble">Hey! Your order is on its way.</div>
+    <div class="slide" id="slideTxt"><span class="num" id="sNum">01 / 05</span><h3 id="sTitle">Talks to you on screen</h3><p id="sBody">Instead of a cold message, Koinz does the talking.</p><div class="sdots" id="sDots"><i class="on"></i><i></i><i></i><i></i><i></i></div></div>
   </div>
   <div class="pinsteps">
-    <div data-k="talk" data-kx=".74" data-ks="1.15" data-pin="0"></div>
-    <div data-k="offer" data-kx=".74" data-ks="1.15" data-pin="1"></div>
-    <div data-k="cheer" data-kx=".74" data-ks="1.15" data-pin="2"></div>
-    <div data-k="event" data-kx=".74" data-ks="1.15" data-pin="3"></div>
-    <div data-k="saudi" data-kx=".74" data-ks="1.15" data-pin="4"></div>
+    <div data-k="talk" data-kx=".5" data-ks="1.75" data-pin="0"></div>
+    <div data-k="offer" data-kx=".5" data-ks="1.75" data-pin="1"></div>
+    <div data-k="cheer" data-kx=".5" data-ks="1.75" data-pin="2"></div>
+    <div data-k="event" data-kx=".5" data-ks="1.75" data-pin="3"></div>
+    <div data-k="saudi" data-kx=".5" data-ks="1.75" data-pin="4"></div>
   </div>
 </section>
 
@@ -128,19 +122,19 @@
   </div>
   <div class="row" data-demo="discover" data-k="wave" data-kx=".09" data-ks=".75">
     <div class="rtext"><span class="n">01</span><h3>Discover</h3><p>The notification slides in. Koinz is in trouble.</p><span class="live">● LIVE IN CODE</span></div>
-    <div class="phones"><figure><div class="phone"><iframe data-src="/?demo=discover&n=1" title="Discover: notification"></iframe></div><figcaption>Notification</figcaption></figure><figure><div class="phone"><iframe data-src="/?demo=discover&n=2" title="Discover: popup"></iframe></div><figcaption>Popup</figcaption></figure></div>
+    <div class="phones"><figure><div class="phone"><iframe data-src="/?demo=discover" title="Discover"></iframe></div><figcaption>Notification → Koinz opens → “I’ve been kidnapped!”</figcaption></figure></div>
   </div>
   <div class="row flip" data-demo="start" data-k="offer" data-kx=".91" data-ks=".75">
     <div class="rtext"><span class="n">02</span><h3>Start</h3><p>Let’s go takes you back to Home: a slim mission bar floats in at 0/3, then shrinks into an icon next to the wallet.</p><span class="live">● LIVE IN CODE</span></div>
-    <div class="phones"><figure><div class="phone"><iframe data-src="/?demo=start&n=1" title="Start: mission details"></iframe></div><figcaption>Mission details · Let’s go</figcaption></figure><figure><div class="phone"><iframe data-src="/?demo=start&n=2" title="Start: bar"></iframe></div><figcaption>Bar floats in, tucks next to the wallet</figcaption></figure></div>
+    <div class="phones"><figure><div class="phone"><iframe data-src="/?demo=start" title="Start"></iframe></div><figcaption>See the mission → Let’s go → the bar floats in at 0/3 and tucks next to the wallet</figcaption></figure></div>
   </div>
   <div class="row" data-demo="track" data-k="cage1" data-kx=".09" data-ks=".75">
     <div class="rtext"><span class="n">03</span><h3>Track</h3><p>Every order from a new café adds a key, and the bar floats in again.</p><span class="live">● LIVE IN CODE</span></div>
-    <div class="phones"><figure><div class="phone"><iframe data-src="/?demo=track&n=1" title="Track: order"></iframe></div><figcaption>Order from a new café</figcaption></figure><figure><div class="phone"><iframe data-src="/?demo=track&n=2" title="Track: keys"></iframe></div><figcaption>Key 1, key 2…</figcaption></figure></div>
+    <div class="phones"><figure><div class="phone"><iframe data-src="/?demo=track" title="Track"></iframe></div><figcaption>Order from a new café → a key → the bar floats in again</figcaption></figure></div>
   </div>
   <div class="row flip" data-demo="win" data-k="cage3" data-kx=".91" data-ks=".75">
     <div class="rtext"><span class="n">04</span><h3>Win</h3><p>With 3 keys, each key opens one lock on the cage. The open cage shakes hard, breaks, and the gift lands in the wallet.</p><span class="live">● LIVE IN CODE</span></div>
-    <div class="phones"><figure><div class="phone"><iframe data-src="/?demo=win&n=1" title="Win: unlock"></iframe></div><figcaption>Each key opens a lock</figcaption></figure><figure><div class="phone"><iframe data-src="/?demo=win&n=2" title="Win: gift"></iframe></div><figcaption>Free! · Gift</figcaption></figure></div>
+    <div class="phones"><figure><div class="phone"><iframe data-src="/?demo=win" title="Win"></iframe></div><figcaption>Third key → each key opens a lock → the cage breaks → gift</figcaption></figure></div>
   </div>
   <div class="wrap center"><a class="btn" href="/" target="_blank" rel="noopener">Play the full prototype ↗</a></div>
 </section>

@@ -326,23 +326,18 @@ $('restart').addEventListener('click', () => location.reload());
   function reset() {
     S.keys = 0; S.started = false; S.done = false; S.busy = false; clearTimeout(barT); stopPeek();
     $('bar').className = ''; $('popup').classList.remove('on'); $('notif').classList.remove('show'); notifShown = false;
-    SHEETS.forEach(s => closeSheet(s, true)); document.querySelectorAll('.scr').forEach(s => s.classList.remove('on', 'enter', 'fade')); cur = null;
+    SHEETS.forEach(s => closeSheet(s, true)); document.querySelectorAll('.scr').forEach(s => s.classList.remove('on', 'enter', 'fade')); cur = null; opened = false; $('loader').classList.remove('go');
   }
   const SEQ = {
-    discover1: async () => { show('lock', null); await step(900); dropNotif(); await step(2600); },
-    discover2: async () => { show('home', null); await step(700); openPopup(); await step(2600); await tap($('seeMission')); closePopup(); show('details'); await step(1600); },
-    start1: async () => { show('home', null); show('details'); await step(1800); await tap($('details').querySelector('[data-act=letsGo]')); ACT.letsGo(); await step(4600); },
-    start2: async () => { show('home', null); await step(500); S.started = true; onHome(); await floatBar(); await step(3800); await tap($('mIcon')); openProgress(); await step(1800); },
-    track1: async () => { S.started = true; show('home', null); openProgress(); await step(1600); await tap($('pOrder')); ACT.order(); await step(6200); },
-    track2: async () => { S.started = true; for (let k = 1; k <= 2; k++) { S.keys = k; await keyMoment(); show('home', 'fade'); await step(300); await floatBar(); await step(3600); } },
-    win1: async () => { S.started = true; S.keys = 3; breakFree(); await step(7600); },
-    win2: async () => { show('free', 'fade'); $('freeChar').classList.remove('bounceIn'); void $('freeChar').offsetWidth; $('freeChar').classList.add('bounceIn'); confetti(2400); talk($('freeChar'), 1200); await step(2800); show('gift', 'fade'); confetti(1800); await step(2200); await tap($('gift').querySelector('[data-act=claim]')); await step(1200); }
+    discover: async () => { show('lock', null); await step(900); dropNotif(); await step(1800); await tap($('notif')); $('notif').click(); await step(3600); await tap($('seeMission')); closePopup(); show('details'); await step(1800); },
+    start: async () => { show('home', null); openPopup(); await step(1400); await tap($('seeMission')); closePopup(); show('details'); await step(2000); await tap($('details').querySelector('[data-act=letsGo]')); ACT.letsGo(); await step(4600); await tap($('mIcon')); openProgress(); await step(1800); },
+    track: async () => { S.started = true; show('home', null); onHome(); await step(600); await tap($('mIcon')); openProgress(); await step(1500);
+      for (let k = 0; k < 2; k++) { await tap($('pOrder')); ACT.order(); await step(6800); await tap($('mIcon')); openProgress(); await step(1500); } },
+    win: async () => { S.started = true; S.keys = 2; show('home', null); onHome(); await step(400); openProgress(); await step(1200); await tap($('pOrder')); ACT.order(); await step(13500); await tap($('gift').querySelector('[data-act=claim]')); await step(1500); }
   };
-  async function loop() { const g = ++gen; while (playing && g === gen) { reset(); try { await SEQ[demo + n](); } catch (e) { if (e !== 'stop') console.error(e); return; } } }
+  async function loop() { const g = ++gen; while (playing && g === gen) { reset(); try { await SEQ[demo](); } catch (e) { if (e !== 'stop') console.error(e); return; } } }
   addEventListener('message', e => { if (e.data === 'play' && !playing) { playing = true; loop(); } if (e.data === 'pause') { playing = false; gen++; } });
   reset(); // first frame of each demo, shown still until the K arrives
-  ({ discover1: () => show('lock', null), discover2: () => { show('home', null); $('popup').classList.add('on'); }, start1: () => { show('home', null); show('details'); },
-     start2: () => { show('home', null); }, track1: () => { S.started = true; show('home', null); openProgress(); }, track2: () => { S.keys = 1; show('key', null); keyMomentStatic(); },
-     win1: () => { show('break', null); }, win2: () => show('gift', null) })[demo + n]?.();
+  ({ discover: () => show('lock', null), start: () => { show('home', null); $('popup').classList.add('on'); }, track: () => { S.started = true; show('home', null); openProgress(); }, win: () => { S.keys = 2; S.started = true; show('home', null); openProgress(); } })[demo]?.();
   function keyMomentStatic() { $('kCoins').innerHTML = coins(0, 36); $('kIcons').innerHTML = GOLDKEY; }
 })();

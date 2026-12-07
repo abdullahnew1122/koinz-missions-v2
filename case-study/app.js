@@ -56,33 +56,41 @@ setInterval(() => live.forEach(el => { if (onScreen(el) && Math.random() < .5) b
 setInterval(() => live.forEach(el => { if (!onScreen(el)) return; const r = Math.random(); look(el, r < .33 ? -4 : r < .66 ? 4 : 0, Math.random() < .3 ? 2 : 0); }), 2400);
 document.querySelectorAll('.ch[data-char]').forEach(el => makeChar(el, el.dataset.char, +el.dataset.w));
 
-/* ---------- the travelling K ---------- */
-const tk = $('tk'), tkin = $('tkin'), tkc = $('tkChar');
-const REF = 300; // the K is built at 300px tall and scaled
-function buildTK(key) {
-  const c = C[key]; const ph = key.startsWith('cage') ? C.cage0.ph : c.ph, pw = key.startsWith('cage') ? C.cage0.pw : c.pw;
-  makeChar(tkc, key, REF * pw / ph); tk.style.width = REF * pw / ph + 'px'; tk.style.height = REF + 'px';
-}
-let pose = null;
+/* ---------- the travelling K: two layers so every change is a smooth crossfade (or a spin in "Endless ideas") ---------- */
+const tk = $('tk'), tkin = $('tkin'), LA = [$('tkA'), $('tkB')];
+const REF = 300; // built at 300px tall, scaled to each anchor
+let front = 0, pose = null, tkc = LA[0];
+function buildInto(el, key) { const c = key.startsWith('cage') ? C.cage0 : C[key]; makeChar(el, key, REF * c.pw / c.ph); }
+tk.style.width = REF + 'px'; tk.style.height = REF + 'px';
+let swapT = null;
 function setPose(key, how) {
   if (key === pose) return;
-  const wasCage = pose && pose.startsWith('cage'), isCage = key.startsWith('cage');
-  if (wasCage && isCage) { setCage(tkc, +key.slice(4)); pose = key; talk(tkc, 500); return; }
-  buildTK(key); pose = key;
-  tkin.classList.remove('swap', 'swipe', 'spin'); void tkin.offsetWidth; tkin.classList.add(how || 'swap');
-  talk(tkc, 700); blink(tkc);
+  if (pose && pose.startsWith('cage') && key.startsWith('cage')) { setCage(tkc, +key.slice(4)); pose = key; talk(tkc, 500); return; }
+  pose = key; clearTimeout(swapT);
+  if (how === 'spin') {               // turn away, swap, turn back
+    tkin.style.transition = 'transform .22s cubic-bezier(.5,0,.8,.4)'; tkin.style.transform = 'rotateY(90deg)';
+    swapT = setTimeout(() => {
+      buildInto(tkc, key); tkin.style.transition = 'transform .5s cubic-bezier(.2,1.5,.4,1)'; tkin.style.transform = 'rotateY(0deg)'; talk(tkc, 700); blink(tkc);
+    }, 220);
+    return;
+  }
+  const next = LA[1 - front]; buildInto(next, key);
+  next.classList.add('off'); void next.offsetWidth;
+  next.classList.remove('off'); LA[front].classList.add('off');
+  front = 1 - front; tkc = next; talk(tkc, 700); blink(tkc);
 }
+LA[1].classList.add('off');
 
 let anchors = [], docH = 0, mobile = false;
 function layout() {
   mobile = innerWidth < 860;
   const vw = document.documentElement.clientWidth, vh = innerHeight, base = mobile ? 110 : Math.min(230, vw * .16);
   anchors = [];
-  const pin = $('ideas'), pinTop = pin.offsetTop, seg = (pin.offsetHeight - vh) / 5;
+  const pin = $('ideas'), pinTop = pin.getBoundingClientRect().top + scrollY, seg = (pin.offsetHeight - vh) / 5;
   document.querySelectorAll('[data-k]').forEach(el => {
     const r = el.getBoundingClientRect(), top = r.top + scrollY;
     let x = +el.dataset.kx * vw, y, isPin = el.dataset.pin != null, size = base * (+el.dataset.ks || 1);
-    if (isPin) { y = pinTop + (+el.dataset.pin + .5) * seg + vh * .5; if (mobile) { x = vw * .62; size = base * 1.3; } }
+    if (isPin) { y = pinTop + (+el.dataset.pin + .5) * seg + vh * .5; if (mobile) { x = vw * .5; size = base * 1.7; } }
     else if (el.dataset.ky) y = top + r.height * +el.dataset.ky;
     else if (mobile) { y = top + 70; x = +el.dataset.kx < .5 ? vw * .2 : vw * .8; size = base * .8; }
     else y = top + r.height * .5;
@@ -112,13 +120,19 @@ function update(force) {
   let t = a === b ? 0 : clamp((ty - a.y) / (b.y - a.y)); if (ty < anchors[0].y) t = 0;
   const m = ease(clamp((t - .2) / .6));
   let x = a.x + (b.x - a.x) * m, y = a.y + (b.y - a.y) * m, s = (a.size + (b.size - a.size) * m) / REF;
-  if (a.pin && b.pin) { x = a.x; y = ty; s = a.size / REF; }        // pinned: stay put, swap the pose
+  if (a.pin && b.pin) { x = a.x; y = ty + (mobile ? -20 : 10); s = a.size / REF; }        // pinned: centre stage, spin into each pose
   if (ty < anchors[0].y) { x = anchors[0].x; y = anchors[0].y; s = anchors[0].size / REF; }
-  tk.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%) scale(${s})`;
+  tgt = { x, y, s, pinned: a.pin && b.pin }; if (force || !cur) cur = { x, y, s };
   const target = m < .5 ? a : b;
-  if (introDone) setPose(target.key, target.pin ? 'swipe' : target.spin ? 'spin' : 'swap');
+  if (introDone) setPose(target.key, (target.pin && (a.pin || b.pin)) || target.spin ? 'spin' : 'fade');
   pinUpdate(); rowsUpdate(ty); widgetsUpdate();
 }
+let tgt = null, cur = null;
+(function tick() { // ease the K toward its target every frame, so it glides instead of jumping
+  if (tgt && cur) { const k = .14; cur.x += (tgt.x - cur.x) * k; cur.y += (tgt.y - cur.y) * (tgt.pinned ? 1 : .2); cur.s += (tgt.s - cur.s) * k;
+    tk.style.transform = `translate(${cur.x}px,${cur.y}px) translate(-50%,-50%) scale(${cur.s})`; }
+  requestAnimationFrame(tick);
+})();
 addEventListener('scroll', () => requestAnimationFrame(() => update()), { passive: true });
 addEventListener('resize', () => layout());
 addEventListener('load', () => layout());
@@ -126,20 +140,20 @@ setTimeout(layout, 600);
 
 /* ---------- 02 · pinned "Endless ideas" ---------- */
 const SLIDES = [
-  ['Talks to you on screen', 'Instead of a cold message, Koinz does the talking.', 'Hey! Your order is on its way.', '#FFF8EF'],
-  ['Explains new offers', 'A new deal or mission, told by Koinz, not a banner.', 'New mission this week. Want to try?', '#FFF1E3'],
-  ['Cheers when you win', 'Every reward gets a small celebration.', 'You did it! Here is your gift.', '#F3ECFF'],
-  ['Stars in seasonal events', 'Like this week’s mission: Free Koinz.', 'Free Koinz week starts now!', '#FFF4D9'],
-  ['Greets you on occasions', 'National Day, Ramadan and Eid, in a Saudi look.', 'Happy Saudi National Day!', '#E9F6EC']];
+  ['Talk', 'Talks to you on screen', 'Instead of a cold message, Koinz does the talking.', 'Hey! Your order is on its way.', '#FFE9D2'],
+  ['Offers', 'Explains new offers', 'A new deal or mission, told by Koinz, not a banner.', 'New mission this week. Want to try?', '#FFE1C2'],
+  ['Wins', 'Cheers when you win', 'Every reward gets a small celebration.', 'You did it! Here is your gift.', '#EFE4FF'],
+  ['Events', 'Stars in seasonal events', 'Like this week’s mission: Free Koinz.', 'Free Koinz week starts now!', '#FFF0C9'],
+  ['Saudi', 'Greets you on occasions', 'National Day, Ramadan and Eid, in a Saudi look.', 'Happy Saudi National Day!', '#DDF1E2']];
 let slide = -1;
 function pinUpdate() {
   const pin = $('ideas'), vh = innerHeight, seg = (pin.offsetHeight - vh) / 5;
-  const idx = clamp(Math.floor((scrollY - pin.offsetTop) / seg), 0, 4);
+  const idx = clamp(Math.floor(-pin.getBoundingClientRect().top / seg), 0, 4);
   if (idx === slide) return; slide = idx;
-  const [t, p, bub, bg] = SLIDES[idx];
-  $('sNum').textContent = `0${idx + 1} / 05`; $('sTitle').textContent = t; $('sBody').textContent = p; $('bubble').textContent = bub;
+  const [w, t, p, bub, bg] = SLIDES[idx];
+  $('sNum').textContent = `0${idx + 1} / 05`; $('sTitle').textContent = t; $('sBody').textContent = p; $('bubble').textContent = bub; $('bigword').textContent = w;
   pin.style.background = bg;
-  ['slideTxt', 'bubble'].forEach(id => { const e = $(id); e.classList.remove('in'); void e.offsetWidth; e.classList.add('in'); });
+  ['slideTxt', 'bubble', 'bigword'].forEach(id => { const e = $(id); e.classList.remove('in'); void e.offsetWidth; e.classList.add('in'); });
   [...$('sDots').children].forEach((d, i) => d.classList.toggle('on', i === idx));
 }
 
@@ -173,7 +187,7 @@ sm.innerHTML = Array.from({ length: 14 }, (_, i) => { const a = i / 14 * Math.PI
   Array.from({ length: 8 }, (_, i) => { const a = i / 8 * Math.PI * 2 + .3, d = 140 + Math.random() * 80;
   return `<i class="spark" style="--x:${Math.cos(a) * d}px;--y:${Math.sin(a) * d}px;--dl:${.05 + Math.random() * .15}s"></i>`; }).join('');
 let run = 0;
-function reveal() { introDone = true; pose = null; setPose(anchors.length ? (anchors.find(a => true) && pick()) : 'hero', 'swap'); tk.classList.add('on'); tkin.classList.add('tk-bob'); $('copy').classList.add('in'); $('scrollHint').classList.add('in'); }
+function reveal() { introDone = true; const k = anchors.length ? pick() : 'hero'; if (k !== pose) setPose(k, 'fade'); tk.classList.add('on');  $('copy').classList.add('in'); $('scrollHint').classList.add('in'); }
 function pick() { const ty = scrollY + innerHeight * .5; let i = 0; while (i < anchors.length - 1 && anchors[i + 1].y < ty) i++; return anchors[i].key; }
 async function play() {
   const id = ++run; introDone = false; tk.classList.remove('on');
@@ -198,5 +212,5 @@ addEventListener('pointermove', e => {
   const r = tkc.getBoundingClientRect(); if (!r.width) return;
   look(tkc, clamp((e.clientX - (r.left + r.width / 2)) / 300, -1, 1) * 5, clamp((e.clientY - (r.top + r.height * .35)) / 300, -1, 1) * 3);
 });
-buildTK('hero'); pose = 'hero';
+buildInto(LA[0], 'hero'); pose = 'hero';
 addEventListener('load', () => setTimeout(play, 300));

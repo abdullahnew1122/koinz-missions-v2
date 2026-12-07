@@ -246,6 +246,14 @@ svg{display:block}
   .dbody h1{font-size:21px;margin-top:8px}
   .steps{margin-top:12px;gap:10px;padding:12px}
 }
+
+/* demo mode inside the case study */
+.demo .stage,.demo body{background:#fff}
+.demo .device{height:100vh!important;width:100vw!important;aspect-ratio:auto!important;border-radius:0!important;padding:0!important;box-shadow:none!important}
+.demo #app{border-radius:0!important}
+.demo .ctrl,.demo #restart{display:none!important}
+.tapfx{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:rgba(255,144,0,.35);border:2px solid rgba(255,144,0,.8);z-index:60;pointer-events:none;animation:tapfx .6s ease-out forwards}
+@keyframes tapfx{from{transform:scale(.3);opacity:1}to{transform:scale(1.4);opacity:0}}
 </style>
 </head>
 <body>

@@ -1,0 +1,202 @@
+/* Koinz case study — the travelling K, live faces, pinned "Endless ideas", live prototype rows */
+const $ = id => document.getElementById(id);
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const ease = t => t * t * (3 - 2 * t);
+
+/* ---------- characters (eyeless image + live face from the Figma rig) ---------- */
+const C = window.CHARS || {};
+for (const k in C) if (!C[k].img.startsWith('/')) C[k].img = '/' + C[k].img;
+const HERO_FACE = `<svg width="267" height="208" viewBox="0 0 267 208" fill="none" xmlns="http://www.w3.org/2000/svg"><defs><clipPath id="mm__ID__"><path d="M111.117 135.368C111.117 132.611 113.351 130.377 116.107 130.377H150.573C153.329 130.377 155.564 132.611 155.564 135.368C155.564 145.703 147.185 154.082 136.849 154.082H129.831C119.496 154.082 111.117 145.703 111.117 135.368Z"/></clipPath></defs><g><g id="eyeL"><ellipse cx="87.4119" cy="87.412" rx="23.7049" ry="25.9273" fill="#3A2314"/><ellipse cx="87.412" cy="87.412" rx="19.2603" ry="20.7418" fill="#120A06"/><circle cx="96.3014" cy="76.3003" r="7.40779" fill="white"/><circle cx="77.041" cy="98.5237" r="2.96312" fill="white"/></g><g id="eyeR"><ellipse cx="179.269" cy="87.4119" rx="23.7049" ry="25.9273" fill="#3A2314"/><ellipse cx="179.269" cy="87.4119" rx="19.2603" ry="20.7418" fill="#120A06"/><circle cx="188.158" cy="76.3003" r="7.40779" fill="white"/><circle cx="168.898" cy="98.5236" r="2.96312" fill="white"/></g><g id="mouth"><g clip-path="url(#mm__ID__)"><path d="M111.117 135.368C111.117 132.611 113.351 130.377 116.107 130.377H150.573C153.329 130.377 155.564 132.611 155.564 135.368C155.564 145.703 147.185 154.082 136.849 154.082H129.831C119.496 154.082 111.117 145.703 111.117 135.368Z" fill="#4A1A0C"/><ellipse cx="133.34" cy="152.601" rx="11.8525" ry="8.88935" fill="#F0716A"/></g></g></g></svg>`;
+// the same happy face, scaled to each pose (face width in Figma / 267)
+const happy = (img, pw, ph, rt, fw) => { const k = fw / 267; return { img, pw, ph, svg: HERO_FACE, rt: [[rt[0][0] * k, rt[0][1] * k, rt[0][2]], [rt[1][0] * k, rt[1][1] * k, rt[1][2]]] }; };
+const A = '/case-study/assets/';
+Object.assign(C, {
+  hero: happy(A + 'k-hero.png', 506, 506, [[0.9919, -0.1271, 150.86], [0.1271, 0.9919, 36.46]], 267),
+  talk: happy(A + 'k-talk.png', 418, 418, [[0.9919, -0.1271, 124.6217], [0.1271, 0.9919, 30.1166]], 221),
+  offer: happy(A + 'k-offer.png', 209.87, 418, [[0.9925, -0.1223, 40.1581], [0.1223, 0.9925, 80.6896]], 151),
+  cheer: happy(A + 'k-cheer.png', 416.11, 418, [[0.9879, -0.1553, 116.1494], [0.1553, 0.9879, 23.9455]], 243),
+  event: happy(A + 'k-event.png', 311.87, 418, [[0.9918, -0.1278, 101.2229], [0.1278, 0.9918, 117.6958]], 157),
+  saudi: happy(A + 'k-saudi.png', 300.44, 418, [[0.9862, -0.1656, 91.141], [0.1656, 0.9862, 59]], 178)
+});
+Object.values(C).forEach(c => { const i = new Image(); i.src = c.img; });
+
+let uid = 0;
+const live = new Set();
+function faceHTML(c, s) {
+  const [[a, b, tx], [cc, d, ty]] = c.rt;
+  return `<div class="face" style="transform:matrix(${a * s},${cc * s},${b * s},${d * s},${tx * s},${ty * s})">${c.svg.replace(/__ID__/g, ++uid)}</div>`;
+}
+function wireFace(el) {
+  el.querySelectorAll('#eyeL,#eyeR').forEach(e => { e.removeAttribute('id'); e.classList.add('eye'); });
+  el.querySelectorAll('#mouth').forEach(m => { m.removeAttribute('id'); m.classList.add('mouth'); });
+  live.add(el);
+}
+// width-based; cages are 4 stacked lock states aligned on the cage, so switching only opens a lock
+function makeChar(el, key, w) {
+  const c = C[key]; if (!c) return;
+  const s = w / c.pw, h = w * c.ph / c.pw;
+  el.style.width = w + 'px'; el.style.height = h + 'px'; el.dataset.key = key;
+  if (key.startsWith('cage')) {
+    const base = C.cage0, sb = w / base.pw, st = +key.slice(4);
+    el.style.backgroundImage = 'none'; el.style.width = w + 'px'; el.style.height = w * base.ph / base.pw + 'px';
+    el.innerHTML = [0, 1, 2, 3].map(i => { const ci = C['cage' + i]; return `<div class="cl" style="left:${(base.rt[0][2] - ci.rt[0][2]) * sb}px;top:${(base.rt[1][2] - ci.rt[1][2]) * sb}px;width:${ci.pw * sb}px;height:${ci.ph * sb}px;background-image:url(${ci.img});opacity:${i === st ? 1 : 0}"></div>`; }).join('') + faceHTML(base, sb);
+  } else {
+    el.style.backgroundImage = `url(${c.img})`;
+    el.innerHTML = faceHTML(c, s);
+  }
+  wireFace(el);
+}
+function setCage(el, st) { const ls = el.querySelectorAll('.cl'); if (!ls.length) return; ls[st].style.opacity = 1; setTimeout(() => ls.forEach((l, i) => { if (i !== st) l.style.opacity = 0; }), 200); el.dataset.key = 'cage' + st; }
+const blink = el => el.querySelectorAll('.eye').forEach(e => { e.classList.remove('blink'); void e.getBBox(); e.classList.add('blink'); });
+const look = (el, dx, dy) => el.querySelectorAll('.eye').forEach(e => e.style.transform = `translate(${dx}px,${dy}px)`);
+const talk = (el, ms = 800) => { el.classList.add('talk'); setTimeout(() => el.classList.remove('talk'), ms); };
+const onScreen = el => { const r = el.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; };
+setInterval(() => live.forEach(el => { if (onScreen(el) && Math.random() < .5) blink(el); }), 1800);
+setInterval(() => live.forEach(el => { if (!onScreen(el)) return; const r = Math.random(); look(el, r < .33 ? -4 : r < .66 ? 4 : 0, Math.random() < .3 ? 2 : 0); }), 2400);
+document.querySelectorAll('.ch[data-char]').forEach(el => makeChar(el, el.dataset.char, +el.dataset.w));
+
+/* ---------- the travelling K ---------- */
+const tk = $('tk'), tkin = $('tkin'), tkc = $('tkChar');
+const REF = 300; // the K is built at 300px tall and scaled
+function buildTK(key) {
+  const c = C[key]; const ph = key.startsWith('cage') ? C.cage0.ph : c.ph, pw = key.startsWith('cage') ? C.cage0.pw : c.pw;
+  makeChar(tkc, key, REF * pw / ph); tk.style.width = REF * pw / ph + 'px'; tk.style.height = REF + 'px';
+}
+let pose = null;
+function setPose(key, how) {
+  if (key === pose) return;
+  const wasCage = pose && pose.startsWith('cage'), isCage = key.startsWith('cage');
+  if (wasCage && isCage) { setCage(tkc, +key.slice(4)); pose = key; talk(tkc, 500); return; }
+  buildTK(key); pose = key;
+  tkin.classList.remove('swap', 'swipe', 'spin'); void tkin.offsetWidth; tkin.classList.add(how || 'swap');
+  talk(tkc, 700); blink(tkc);
+}
+
+let anchors = [], docH = 0, mobile = false;
+function layout() {
+  mobile = innerWidth < 860;
+  const vw = document.documentElement.clientWidth, vh = innerHeight, base = mobile ? 110 : Math.min(230, vw * .16);
+  anchors = [];
+  const pin = $('ideas'), pinTop = pin.offsetTop, seg = (pin.offsetHeight - vh) / 5;
+  document.querySelectorAll('[data-k]').forEach(el => {
+    const r = el.getBoundingClientRect(), top = r.top + scrollY;
+    let x = +el.dataset.kx * vw, y, isPin = el.dataset.pin != null, size = base * (+el.dataset.ks || 1);
+    if (isPin) { y = pinTop + (+el.dataset.pin + .5) * seg + vh * .5; if (mobile) { x = vw * .62; size = base * 1.3; } }
+    else if (el.dataset.ky) y = top + r.height * +el.dataset.ky;
+    else if (mobile) { y = top + 70; x = +el.dataset.kx < .5 ? vw * .2 : vw * .8; size = base * .8; }
+    else y = top + r.height * .5;
+    if (mobile && el.dataset.ky) { size = base * (+el.dataset.ks || 1) * 1.2; }
+    anchors.push({ el, x, y, size, key: el.dataset.k, pin: isPin, spin: !!el.dataset.kspin });
+  });
+  anchors.sort((a, b) => a.y - b.y);
+  docH = document.documentElement.scrollHeight;
+  drawTrack();
+  update(true);
+}
+function drawTrack() {
+  const svg = $('track'); svg.setAttribute('height', docH); svg.style.height = docH + 'px'; svg.setAttribute('width', document.documentElement.clientWidth);
+  const P = anchors.filter((a, i) => !a.pin || i === anchors.findIndex(b => b.pin)).map(a => [a.x, a.y]);
+  if (P.length < 2) return;
+  let d = `M ${P[0][0]} ${P[0][1]}`;
+  for (let i = 0; i < P.length - 1; i++) { const p0 = P[i - 1] || P[i], p1 = P[i], p2 = P[i + 1], p3 = P[i + 2] || p2;
+    d += ` C ${p1[0] + (p2[0] - p0[0]) / 6} ${p1[1] + (p2[1] - p0[1]) / 6} ${p2[0] - (p3[0] - p1[0]) / 6} ${p2[1] - (p3[1] - p1[1]) / 6} ${p2[0]} ${p2[1]}`; }
+  $('trackPath').setAttribute('d', d);
+}
+let introDone = false;
+function update(force) {
+  if (!anchors.length) return;
+  const vh = innerHeight, ty = scrollY + vh * .5;
+  let i = 0; while (i < anchors.length - 1 && anchors[i + 1].y < ty) i++;
+  const a = anchors[i], b = anchors[Math.min(i + 1, anchors.length - 1)];
+  let t = a === b ? 0 : clamp((ty - a.y) / (b.y - a.y)); if (ty < anchors[0].y) t = 0;
+  const m = ease(clamp((t - .2) / .6));
+  let x = a.x + (b.x - a.x) * m, y = a.y + (b.y - a.y) * m, s = (a.size + (b.size - a.size) * m) / REF;
+  if (a.pin && b.pin) { x = a.x; y = ty; s = a.size / REF; }        // pinned: stay put, swap the pose
+  if (ty < anchors[0].y) { x = anchors[0].x; y = anchors[0].y; s = anchors[0].size / REF; }
+  tk.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%) scale(${s})`;
+  const target = m < .5 ? a : b;
+  if (introDone) setPose(target.key, target.pin ? 'swipe' : target.spin ? 'spin' : 'swap');
+  pinUpdate(); rowsUpdate(ty); widgetsUpdate();
+}
+addEventListener('scroll', () => requestAnimationFrame(() => update()), { passive: true });
+addEventListener('resize', () => layout());
+addEventListener('load', () => layout());
+setTimeout(layout, 600);
+
+/* ---------- 02 · pinned "Endless ideas" ---------- */
+const SLIDES = [
+  ['Talks to you on screen', 'Instead of a cold message, Koinz does the talking.', 'Hey! Your order is on its way.', '#FFF8EF'],
+  ['Explains new offers', 'A new deal or mission, told by Koinz, not a banner.', 'New mission this week. Want to try?', '#FFF1E3'],
+  ['Cheers when you win', 'Every reward gets a small celebration.', 'You did it! Here is your gift.', '#F3ECFF'],
+  ['Stars in seasonal events', 'Like this week’s mission: Free Koinz.', 'Free Koinz week starts now!', '#FFF4D9'],
+  ['Greets you on occasions', 'National Day, Ramadan and Eid, in a Saudi look.', 'Happy Saudi National Day!', '#E9F6EC']];
+let slide = -1;
+function pinUpdate() {
+  const pin = $('ideas'), vh = innerHeight, seg = (pin.offsetHeight - vh) / 5;
+  const idx = clamp(Math.floor((scrollY - pin.offsetTop) / seg), 0, 4);
+  if (idx === slide) return; slide = idx;
+  const [t, p, bub, bg] = SLIDES[idx];
+  $('sNum').textContent = `0${idx + 1} / 05`; $('sTitle').textContent = t; $('sBody').textContent = p; $('bubble').textContent = bub;
+  pin.style.background = bg;
+  ['slideTxt', 'bubble'].forEach(id => { const e = $(id); e.classList.remove('in'); void e.offsetWidth; e.classList.add('in'); });
+  [...$('sDots').children].forEach((d, i) => d.classList.toggle('on', i === idx));
+}
+
+/* ---------- 06 · live prototype rows: play only while the K is beside them ---------- */
+const rows = [...document.querySelectorAll('.row[data-demo]')];
+function rowsUpdate(ty) {
+  rows.forEach(r => {
+    const top = r.getBoundingClientRect().top + scrollY, mid = top + r.offsetHeight / 2, vh = innerHeight;
+    const near = Math.abs(mid - ty) < r.offsetHeight * .55, soon = Math.abs(mid - ty) < vh * 1.6;
+    r.querySelectorAll('iframe').forEach(f => { if (soon && !f.src) f.src = f.dataset.src; });
+    if (near !== r.classList.contains('playing')) {
+      r.classList.toggle('playing', near);
+      const send = () => r.querySelectorAll('iframe').forEach(f => { try { f.contentWindow.postMessage(near ? 'play' : 'pause', '*'); } catch (e) {} });
+      send(); if (near) r.querySelectorAll('iframe').forEach(f => f.addEventListener('load', send, { once: true }));
+    }
+  });
+}
+
+/* ---------- 07 · floating bar demo ---------- */
+let barBusy = false;
+async function widgetsUpdate() {
+  const d = $('barDemo'); if (barBusy || !onScreen(d)) return; barBusy = true;
+  d.classList.remove('show', 'tucked'); await wait(500); d.classList.add('show'); await wait(3000); d.classList.add('tucked'); await wait(2600);
+  d.classList.remove('show', 'tucked'); await wait(800); barBusy = false; if (onScreen(d)) widgetsUpdate();
+}
+
+/* ---------- 00 · intro: coin spins faster and faster → puff → Koinz ---------- */
+const sm = $('smoke');
+sm.innerHTML = Array.from({ length: 14 }, (_, i) => { const a = i / 14 * Math.PI * 2, d = 50 + Math.random() * 90, s = 30 + Math.random() * 35;
+  return `<span style="--s:${s}%;--x:${Math.cos(a) * d}px;--y:${Math.sin(a) * d - 20}px;--dl:${Math.random() * .12}s"></span>`; }).join('') +
+  Array.from({ length: 8 }, (_, i) => { const a = i / 8 * Math.PI * 2 + .3, d = 140 + Math.random() * 80;
+  return `<i class="spark" style="--x:${Math.cos(a) * d}px;--y:${Math.sin(a) * d}px;--dl:${.05 + Math.random() * .15}s"></i>`; }).join('');
+let run = 0;
+function reveal() { introDone = true; pose = null; setPose(anchors.length ? (anchors.find(a => true) && pick()) : 'hero', 'swap'); tk.classList.add('on'); tkin.classList.add('tk-bob'); $('copy').classList.add('in'); $('scrollHint').classList.add('in'); }
+function pick() { const ty = scrollY + innerHeight * .5; let i = 0; while (i < anchors.length - 1 && anchors[i + 1].y < ty) i++; return anchors[i].key; }
+async function play() {
+  const id = ++run; introDone = false; tk.classList.remove('on');
+  const coin = $('coin'), wrap = $('coinWrap');
+  $('copy').classList.remove('in'); $('scrollHint').classList.remove('in'); sm.classList.remove('go');
+  wrap.style.transition = 'none'; wrap.style.opacity = 1; wrap.style.transform = 'none'; wrap.style.filter = 'none';
+  coin.classList.add('spin');
+  for (const [t, ms] of [[1.6, 900], [0.9, 600], [0.5, 500], [0.28, 450], [0.16, 420], [0.1, 380]]) {
+    coin.style.setProperty('--t', t + 's'); if (t < .3) wrap.style.filter = `blur(${(0.3 - t) * 10}px)`;
+    await wait(ms); if (id !== run) return;
+  }
+  sm.classList.add('go');
+  wrap.style.transition = 'transform .25s ease-in, opacity .25s'; wrap.style.transform = 'scale(.4)'; wrap.style.opacity = 0;
+  await wait(260); if (id !== run) return;
+  coin.classList.remove('spin'); reveal();
+}
+$('replay').addEventListener('click', () => { scrollTo({ top: 0 }); play(); });
+// scrolling before the intro ends skips it
+addEventListener('scroll', () => { if (!introDone && scrollY > 60) { run++; $('coinWrap').style.opacity = 0; reveal(); } }, { passive: true });
+// eyes follow the pointer on desktop
+addEventListener('pointermove', e => {
+  const r = tkc.getBoundingClientRect(); if (!r.width) return;
+  look(tkc, clamp((e.clientX - (r.left + r.width / 2)) / 300, -1, 1) * 5, clamp((e.clientY - (r.top + r.height * .35)) / 300, -1, 1) * 3);
+});
+buildTK('hero'); pose = 'hero';
+addEventListener('load', () => setTimeout(play, 300));

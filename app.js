@@ -166,7 +166,11 @@ function openProgress() {
 }
 const ACT = {
   closeDetails() { show('home'); if (!S.started) startPeek(); },
-  letsGo() { SFX.coin(); buzz([20, 40, 20]); S.started = true; stopPeek(); openProgress(); setTimeout(() => toast('Mission started · order from a new café'), 500); },
+  async letsGo() {
+    // start the mission → back to Home → the bar floats in at 0/3, then tucks next to the wallet
+    if (S.busy) return; S.busy = true; SFX.coin(); buzz([20, 40, 20]); S.started = true; stopPeek();
+    show('home', 'fade'); await wait(450); await floatBar(); S.busy = false;
+  },
   home() { show('home'); },
   details() { show('details'); },
   async order() {

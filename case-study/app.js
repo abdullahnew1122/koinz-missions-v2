@@ -247,7 +247,11 @@ sm.innerHTML = Array.from({ length: 14 }, (_, i) => { const a = i / 14 * Math.PI
   Array.from({ length: 8 }, (_, i) => { const a = i / 8 * Math.PI * 2 + .3, d = 140 + Math.random() * 80;
   return `<i class="spark" style="--x:${Math.cos(a) * d}px;--y:${Math.sin(a) * d}px;--dl:${.05 + Math.random() * .15}s"></i>`; }).join('');
 let run = 0;
-function reveal() { introDone = true; lockScroll(false); const k = anchors.length ? pick() : 'hero'; if (k !== pose) setPose(k, 'fade'); tk.classList.add('on');  $('copy').classList.add('in'); $('scrollHint').classList.add('in'); }
+// once the intro is done, warm up every phone in the background, one after another
+function warmPhones() { const fs = [...document.querySelectorAll('.phone iframe')].filter(f => !f.src); let i = 0;
+  const next = () => { if (i >= fs.length) return; const f = fs[i++]; if (!f.src) f.src = f.dataset.src; f.addEventListener('load', () => setTimeout(next, 150), { once: true }); };
+  (window.requestIdleCallback || (cb => setTimeout(cb, 300)))(next); }
+function reveal() { setTimeout(warmPhones, 600); introDone = true; lockScroll(false); const k = anchors.length ? pick() : 'hero'; if (k !== pose) setPose(k, 'fade'); tk.classList.add('on');  $('copy').classList.add('in'); $('scrollHint').classList.add('in'); }
 function pick() { const ty = scrollY + innerHeight * .5; let i = 0; while (i < anchors.length - 1 && anchors[i + 1].y < ty) i++; return anchors[i].key; }
 async function play() {
   const id = ++run; introDone = false; tk.classList.remove('on'); lockScroll(true);

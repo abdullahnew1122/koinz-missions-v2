@@ -349,7 +349,7 @@ $('restart').addEventListener('click', () => location.reload());
   addEventListener('message', e => { if (e.data === 'play' && !playing) { playing = true; loop(); } if (e.data === 'pause') { playing = false; gen++; } });
   reset(); // first frame of each demo, shown still until the K arrives
   // tell the case study when every image is decoded, so the phone never shows a blank screen
-  Promise.all([...PRELOAD, new Promise(r => document.readyState === 'complete' ? r() : addEventListener('load', r, { once: true })), document.fonts ? document.fonts.ready : 0])
+  Promise.race([Promise.all([...PRELOAD, new Promise(r => document.readyState === 'complete' ? r() : addEventListener('load', r, { once: true }))]), new Promise(r => setTimeout(r, 4000))])
     .then(() => { try { parent.postMessage('ready', '*'); } catch (e) {} });
   ({ discover: () => show('lock', null), peek: () => { show('home', null); onHome(); }, start: () => { show('home', null); $('popup').classList.add('on'); }, track: () => { S.started = true; S.keys = 1; show('home', null); onHome(); }, win: () => { show('break', null); $('bCoins').innerHTML = coins(0, 36); $('bKeys').innerHTML = GOLDKEY.repeat(3); makeCage($('shakeChar'), 236, 0); } })[demo]?.();
   function keyMomentStatic() { $('kCoins').innerHTML = coins(0, 36); $('kIcons').innerHTML = GOLDKEY; }

@@ -334,10 +334,12 @@ html,body{overflow-x:clip}
 /* phones: a soft placeholder until the prototype inside is ready */
 .phone iframe{opacity:0;transition:opacity .45s ease;position:relative;z-index:1}
 .phone.ready iframe{opacity:1}
-.phone:before{content:"";position:absolute;inset:8px;border-radius:36px;background:linear-gradient(110deg,#f4ede4 30%,#fbf7f1 50%,#f4ede4 70%) 0 0/250% 100%;animation:shim 1.4s linear infinite}
-.phone.ready:before{display:none}
+/* a snapshot of the first screen shows at once; the live prototype fades in over it */
+.phone .poster{position:absolute;inset:inherit;left:var(--pp,8px);top:var(--pp,8px);width:calc(100% - 2*var(--pp,8px));height:calc(100% - 2*var(--pp,8px));object-fit:cover;object-position:top;border-radius:36px;z-index:0}
 @keyframes shim{to{background-position:-150% 0}}
 
 /* pinned section: the K is fixed to the screen and stops bobbing */
 #tk.fixed{position:fixed}
 #tk.fixed .tk-bob,#tk.fixed.tk-bob{animation:none}
+
+@media (max-width:860px){.phone{--pp:6px}.phones.two .phone{--pp:5px}.phone .poster{border-radius:30px}.phones.two .phone .poster{border-radius:22px}}

@@ -337,3 +337,7 @@ html,body{overflow-x:clip}
 .phone:before{content:"";position:absolute;inset:8px;border-radius:36px;background:linear-gradient(110deg,#f4ede4 30%,#fbf7f1 50%,#f4ede4 70%) 0 0/250% 100%;animation:shim 1.4s linear infinite}
 .phone.ready:before{display:none}
 @keyframes shim{to{background-position:-150% 0}}
+
+/* pinned section: the K is fixed to the screen and stops bobbing */
+#tk.fixed{position:fixed}
+#tk.fixed .tk-bob,#tk.fixed.tk-bob{animation:none}

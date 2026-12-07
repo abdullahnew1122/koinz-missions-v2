@@ -96,7 +96,7 @@ function setPose(key, how) {
 }
 LA[1].classList.add('off');
 
-let anchors = [], docH = 0, mobile = false;
+let anchors = [], docH = 0, mobile = false, pinRange = [0, -1];
 function layout() {
   mobile = innerWidth < 860;
   const vw = document.documentElement.clientWidth, vh = innerHeight, base = mobile ? 90 : Math.min(230, vw * .16);
@@ -117,6 +117,10 @@ function layout() {
     anchors.push({ el, x, y, size, key: el.dataset.k, pin: isPin, spin: !!el.dataset.kspin });
   });
   anchors.sort((a, b) => a.y - b.y);
+  pinRange = [pinTop + vh * .5, pinTop + pin.offsetHeight - vh * .5];
+  // the first and last pinned stops sit exactly where the K locks to the screen, so it glides in and out with no jump
+  { const ps = anchors.filter(q => q.pin), off = mobile ? -20 : 10; ps.forEach(q => q.py = q.y);
+    if (ps.length) { ps[0].y = pinRange[0] + off; ps[ps.length - 1].y = pinRange[1] + off; } }
   $('track').style.height = '0px'; $('props').style.height = '0px';
   docH = document.querySelector('.end').getBoundingClientRect().bottom + scrollY;
   drawTrack();
@@ -127,19 +131,23 @@ function drawTrack() {
   // the pinned section keeps its first and last stop, joined by a straight line down the centre
   const pins = anchors.filter(a => a.pin), A = anchors.filter(a => !a.pin || a === pins[0] || a === pins[pins.length - 1]);
   if (A.length < 2) return;
-  let d = `M ${A[0].x} ${A[0].y}`;
+  let d = `M ${A[0].x} ${A[0].y}`; const segs = [];
   for (let i = 0; i < A.length - 1; i++) {
     const p1 = A[i], p2 = A[i + 1], p0 = A[i - 1] || p1, p3 = A[i + 2] || p2, dy = p2.y - p1.y;
-    if (p1.pin && p2.pin) { d += ` L ${p2.x} ${p2.y}`; continue; }
+    if (p1.pin && p2.pin) { d += ` L ${p2.x} ${p2.y}`; segs.push([[p1.x, p1.y], [p1.x, p1.y], [p2.x, p2.y], [p2.x, p2.y]]); continue; }
     // pinned stops leave and arrive vertically, so the curve meets the straight centre line smoothly
     const c1 = p1.pin ? [p1.x, p1.y + dy / 3] : [p1.x + (p2.x - p0.x) / 6, p1.y + (p2.y - p0.y) / 6];
     const c2 = p2.pin ? [p2.x, p2.y - dy / 3] : [p2.x - (p3.x - p1.x) / 6, p2.y - (p3.y - p1.y) / 6];
-    d += ` C ${c1[0]} ${c1[1]} ${c2[0]} ${c2[1]} ${p2.x} ${p2.y}`;
+    d += ` C ${c1[0]} ${c1[1]} ${c2[0]} ${c2[1]} ${p2.x} ${p2.y}`; segs.push([[p1.x, p1.y], c1, c2, [p2.x, p2.y]]);
   }
   const path = $('trackPath'); path.setAttribute('d', d);
   // sample the path (y -> x) so the K always walks exactly on the line
-  LUT = []; const L = path.getTotalLength();
-  for (let s = 0; s <= L; s += 6) { const q = path.getPointAtLength(s); LUT.push([q.y, q.x]); }
+  // computed straight from the curve maths (getPointAtLength on a 20,000px path froze the page for seconds)
+  LUT = [];
+  for (const [P0, P1, P2, P3] of segs) for (let i = 0; i <= 40; i++) {
+    const t = i / 40, u = 1 - t, a0 = u * u * u, a1 = 3 * u * u * t, a2 = 3 * u * t * t, a3 = t * t * t;
+    LUT.push([a0 * P0[1] + a1 * P1[1] + a2 * P2[1] + a3 * P3[1], a0 * P0[0] + a1 * P1[0] + a2 * P2[0] + a3 * P3[0]]);
+  }
 }
 let LUT = [];
 function xOnPath(y) {
@@ -161,15 +169,24 @@ function update(force) {
   if (a.pin && b.pin) { x = a.x; y = ty + (mobile ? -20 : 10); s = a.size / REF; }        // pinned: centre stage, spin into each pose
   if (ty < anchors[0].y) { x = anchors[0].x; y = anchors[0].y; s = anchors[0].size / REF; }
   { const px = xOnPath(y); if (px != null && ty >= anchors[0].y) x = px; }   // stay on the dashed line
-  tgt = { x, y, s, pinned: a.pin && b.pin }; if (force || !cur) cur = { x, y, s };
-  const target = m < .5 ? a : b;
-  if (introDone) setPose(target.key, (target.pin && (a.pin || b.pin)) || target.spin ? 'spin' : 'fade');
+  // anywhere inside the pinned section the K sits still at centre stage
+  const inPin = ty >= pinRange[0] && ty <= pinRange[1];
+  let pinAnchor = null;
+  if (inPin) { const ps = anchors.filter(q => q.pin); pinAnchor = ps.reduce((best, q) => Math.abs(q.py - ty) < Math.abs(best.py - ty) ? q : best, ps[0]);
+    x = pinAnchor.x; y = ty + (mobile ? -20 : 10); s = pinAnchor.size / REF; }
+  tgt = { x, y, s, pinned: inPin }; if (force || !cur) cur = { x, y, s };
+  const target = inPin ? pinAnchor : (m < .5 ? a : b);
+  if (introDone) setPose(target.key, (target.pin && (inPin || a.pin || b.pin)) || target.spin ? 'spin' : 'fade');
   pinUpdate(); widgetsUpdate();
 }
 let tgt = null, cur = null;
 (function tick() { // ease the K toward its target every frame, so it glides instead of jumping
   if (tgt && cur) { const k = .14; cur.x += (tgt.x - cur.x) * k; cur.y += (tgt.y - cur.y) * (tgt.pinned ? 1 : .2); cur.s += (tgt.s - cur.s) * k;
-    tk.style.transform = `translate(${cur.x}px,${cur.y}px) translate(-50%,-50%) scale(${cur.s})`; rowsUpdate(); }
+    // in the pinned section the K is fixed to the screen, so it stays perfectly still while the page scrolls under it
+    const pinned = !!tgt.pinned && Math.abs(tgt.x - cur.x) < 1 && Math.abs(tgt.s - cur.s) < .005;
+    if (pinned !== tk.classList.contains('fixed')) tk.classList.toggle('fixed', pinned);
+    const y = pinned ? innerHeight * .5 + (mobile ? -20 : 10) : cur.y;
+    tk.style.transform = `translate(${cur.x}px,${y}px) translate(-50%,-50%) scale(${cur.s})`; rowsUpdate(); }
   requestAnimationFrame(tick);
 })();
 addEventListener('scroll', () => requestAnimationFrame(() => update()), { passive: true });
@@ -260,7 +277,14 @@ addEventListener('pointermove', e => {
   look(tkc, clamp((e.clientX - (r.left + r.width / 2)) / 300, -1, 1) * 5, clamp((e.clientY - (r.top + r.height * .35)) / 300, -1, 1) * 3);
 });
 buildInto(LA[0], 'hero'); pose = 'hero';
-addEventListener('load', () => setTimeout(play, 300));
+// start the coin as soon as it can be drawn; don't wait for every image further down the page
+(function startIntro() {
+  let started = false; const go = () => { if (started) return; started = true; layout(); play(); };
+  const img = new Image(); img.src = '/case-study/assets/coin.svg';
+  const ready = () => (img.decode ? img.decode().catch(() => {}) : Promise.resolve()).then(() => setTimeout(go, 120));
+  if (document.readyState === 'loading') addEventListener('DOMContentLoaded', ready, { once: true }); else ready();
+  setTimeout(go, 1200); // safety net
+})();
 
 /* ---------- background props per section (from Figma "Props · background") ---------- */
 const P = '/case-study/assets/props/';

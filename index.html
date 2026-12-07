@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#111111">
 <title>Koinz · Free Koinz — prototype v2</title>
 <link rel="preconnect" href="https://api.fontshare.com">
-<link href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700,900&display=swap" rel="stylesheet">
+<link href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700,900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 /* Koinz Design System tokens */
 :root{
@@ -154,10 +154,8 @@ svg{display:block}
 #bar .x{width:28px;height:28px;border-radius:50%;background:var(--g1);flex:none;display:grid;place-items:center}
 
 /* popup (blurred home behind) */
-#popup{position:absolute;inset:0;z-index:20;display:none;flex-direction:column;align-items:center;justify-content:center;background:rgba(0,0,0,.45)}
-/* blur Home itself (slightly zoomed) instead of a backdrop blur: no light halo at the screen edges */
-#home{transition:filter .3s,transform .3s}
-body:has(#popup.on) #home{filter:blur(10px);transform:scale(1.14)}
+#popup{position:absolute;inset:-40px;padding:40px;z-index:20;display:none;flex-direction:column;align-items:center;justify-content:center;background:rgba(0,0,0,.45);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+/* the blur reaches 40px past the screen, so its soft edge is never visible */
 #popup.on{display:flex;animation:fade .35s}
 .bub{position:relative;background:#fff;border-radius:20px;padding:12px 22px 14px;text-align:center;animation:popIn .5s cubic-bezier(.3,1.5,.5,1) .15s both;z-index:2}
 .bub b{display:block;font-size:21px;font-weight:700}.bub span{font-size:14px;color:var(--g6)}
@@ -172,6 +170,7 @@ body:has(#popup.on) #home{filter:blur(10px);transform:scale(1.14)}
 .mhdr .x{width:36px;height:36px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 1px 4px rgba(0,0,0,.08)}
 .mhdr b{display:block;font-size:15px;font-weight:700}.mhdr span{font-size:12px;color:var(--g6)}
 #details{background:linear-gradient(#FCE6E2 0,#fff 300px)}
+#details.sheet{background:none} /* the sheet itself is see-through: Home stays visible behind the dim */
 .dbody{flex:1;display:flex;flex-direction:column;padding:0 16px 34px;overflow:auto;scrollbar-width:none}
 .dbody h1{font-size:24px;font-weight:700;margin:14px 0 6px}
 .dbody p{margin:0;color:var(--g6);font-size:14px;line-height:1.5}
@@ -181,6 +180,7 @@ body:has(#popup.on) #home{filter:blur(10px);transform:scale(1.14)}
 .step b{display:block;font-size:14px;font-weight:700}.step span{font-size:12px;color:var(--g6)}
 .grow{flex:1;min-height:16px}
 #progress{background:linear-gradient(#FCE6E2 0,var(--g1) 260px)}
+#progress.sheet{background:none}
 .pcard{background:#fff;border-radius:20px;margin:0 16px;height:270px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:14px;position:relative}
 .coins{display:flex;gap:12px;justify-content:center}
 .pbody{flex:1;display:flex;flex-direction:column;padding:16px 16px 34px}

@@ -128,7 +128,7 @@ $('mIcon').addEventListener('click', () => { buzz(10); $('tip').classList.remove
 
 /* ---------- floating bar → icon next to the wallet ---------- */
 function renderBar() {
-  $('barSub').textContent = `${S.keys}/3 keys · 2d left`;
+  $('barSub').textContent = `${S.keys}/3 keys · ${[7, 5, 3, 3][S.keys]}d left`;
   $('barDots').innerHTML = [0, 1, 2].map(i => `<i class="dt ${i < S.keys ? 'got' : ''}"></i>`).join('');
   $('barFill').style.width = '0';
   requestAnimationFrame(() => $('barFill').style.width = S.keys <= 1 ? '0' : `calc(${(S.keys - 1) * 50}% - 10px)`);

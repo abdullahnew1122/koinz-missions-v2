@@ -129,7 +129,7 @@ h2{font-size:clamp(32px,4.6vw,58px);font-weight:700;letter-spacing:-.02em;line-h
 
 /* 04 story */
 .notif{display:flex;gap:12px;margin-top:34px;max-width:420px;padding:14px;border-radius:24px;background:#fff;box-shadow:0 16px 40px rgba(0,0,0,.1)}
-.notif .ic{width:42px;height:42px;border-radius:11px;background:var(--o) url(/assets/k.jpg) center/cover;flex:none}
+.notif .ic{width:42px;height:42px;border-radius:11px;background:var(--o) url(/assets/k.webp) center/cover;flex:none}
 .notif .nh{display:flex;justify-content:space-between;font-size:13px;color:#888}
 .notif b{display:block;margin:2px 0}.notif p{font-size:14px;line-height:1.4}
 
@@ -176,7 +176,7 @@ h2{font-size:clamp(32px,4.6vw,58px);font-weight:700;letter-spacing:-.02em;line-h
 .dots3{display:flex;gap:16px;align-items:center}
 .dots3 i{width:10px;height:10px;border-radius:50%;background:#D9D9D9}.dots3 i.on{width:18px;height:18px;background:var(--o)}
 .fbar .x{width:26px;height:26px;border-radius:50%;background:#F5F5F5;display:grid;place-items:center;font-size:11px;color:#757575}
-.homescreen{margin-top:26px;padding:22px;border-radius:28px;background:url(/assets/wallpaper.jpg) center/cover;display:flex;flex-direction:column;gap:14px}
+.homescreen{margin-top:26px;padding:22px;border-radius:28px;background:url(/assets/wallpaper.webp) center/cover;display:flex;flex-direction:column;gap:14px}
 .wbig,.wsmall{position:relative;border-radius:22px;padding:16px;color:#fff;background:linear-gradient(135deg,#FFB547,#FF8A00);overflow:hidden}
 .wbig{min-height:150px}
 .wtop{display:flex;gap:8px;font-size:11px;font-weight:700}.wtop span{background:rgba(255,255,255,.25);padding:4px 9px;border-radius:12px}
@@ -198,7 +198,7 @@ h2{font-size:clamp(32px,4.6vw,58px);font-weight:700;letter-spacing:-.02em;line-h
 /* 08 · coded screens for the widget entry points (same widgets as section 07) */
 .escr{position:relative;overflow:hidden}
 .esin{position:absolute;left:0;top:0;width:300px;height:650px;transform-origin:0 0;display:flex;flex-direction:column;gap:12px;padding:46px 14px 0}
-.esin.wall{background:url(/assets/wallpaper.jpg) center/cover}
+.esin.wall{background:url(/assets/wallpaper.webp) center/cover}
 .esb{position:absolute;left:24px;top:14px;color:#fff;font-size:14px}
 .esin:before{content:"";position:absolute;left:50%;top:10px;width:84px;height:24px;border-radius:14px;background:#000;transform:translateX(-50%)}
 .esin .wbig{min-height:150px;padding:14px}.esin .wbig b{font-size:20px}.esin .wkeys img{width:24px}
@@ -330,3 +330,10 @@ html,body{overflow-x:clip}
 .fnote{max-width:520px;margin:22px auto 0;font-size:13px;line-height:1.55;color:rgba(255,255,255,.5)}
 @media (max-width:860px){.ctas{flex-direction:column;align-items:center;gap:12px}.ctas .btn{width:min(300px,100%)}.fnote{font-size:12px;padding:0 6px}}
 @media (max-width:860px){.end{padding-bottom:5vh}}
+
+/* phones: a soft placeholder until the prototype inside is ready */
+.phone iframe{opacity:0;transition:opacity .45s ease;position:relative;z-index:1}
+.phone.ready iframe{opacity:1}
+.phone:before{content:"";position:absolute;inset:8px;border-radius:36px;background:linear-gradient(110deg,#f4ede4 30%,#fbf7f1 50%,#f4ede4 70%) 0 0/250% 100%;animation:shim 1.4s linear infinite}
+.phone.ready:before{display:none}
+@keyframes shim{to{background-position:-150% 0}}

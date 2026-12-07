@@ -15,7 +15,7 @@ document.querySelectorAll('.sar').forEach(e => e.innerHTML = SAR);
 // key coins: the DS "Component 1 · lock status" icons, exported as-is from Figma
 const coin = (got, s = 36) => `<img src="assets/coin-${got ? 'open' : 'lock'}.svg" width="${s}" height="${s}" alt="">`;
 const coins = (n, s) => [0, 1, 2].map(i => coin(i < n, s)).join('');
-const GOLDKEY = `<img src="assets/key-gold.png" height="42" alt="">`; // DS key icon from Figma
+const GOLDKEY = `<img src="assets/key-gold.webp" height="42" alt="">`; // DS key icon from Figma
 
 function clock() {
   const d = new Date(), t = d.toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit' });
@@ -50,7 +50,7 @@ setInterval(() => live.forEach(el => { if (!el.offsetParent) return; const r = M
 /* one cage with 4 stacked lock states, aligned to the same face → switching only opens the lock (no flicker) */
 // load + decode every character up front, so no pose ever pops in late
 const PRELOAD = Object.values(CHARS).map(c => { const i = new Image(); i.src = c.img; return i.decode ? i.decode().catch(() => {}) : Promise.resolve(); });
-['assets/key-gold.png', 'assets/coin-open.svg', 'assets/coin-lock.svg'].forEach(s => { const i = new Image(); i.src = s; });
+['assets/key-gold.webp', 'assets/coin-open.svg', 'assets/coin-lock.svg'].forEach(s => { const i = new Image(); i.src = s; });
 function makeCage(el, w, state = 0) {
   makeChar(el, 'cage0', w);
   el.style.backgroundImage = 'none';
@@ -348,6 +348,9 @@ $('restart').addEventListener('click', () => location.reload());
   async function loop() { const g = ++gen; while (playing && g === gen) { reset(); try { await SEQ[demo](); } catch (e) { if (e !== 'stop') console.error(e); return; } } }
   addEventListener('message', e => { if (e.data === 'play' && !playing) { playing = true; loop(); } if (e.data === 'pause') { playing = false; gen++; } });
   reset(); // first frame of each demo, shown still until the K arrives
+  // tell the case study when every image is decoded, so the phone never shows a blank screen
+  Promise.all([...PRELOAD, new Promise(r => document.readyState === 'complete' ? r() : addEventListener('load', r, { once: true })), document.fonts ? document.fonts.ready : 0])
+    .then(() => { try { parent.postMessage('ready', '*'); } catch (e) {} });
   ({ discover: () => show('lock', null), peek: () => { show('home', null); onHome(); }, start: () => { show('home', null); $('popup').classList.add('on'); }, track: () => { S.started = true; S.keys = 1; show('home', null); onHome(); }, win: () => { show('break', null); $('bCoins').innerHTML = coins(0, 36); $('bKeys').innerHTML = GOLDKEY.repeat(3); makeCage($('shakeChar'), 236, 0); } })[demo]?.();
   function keyMomentStatic() { $('kCoins').innerHTML = coins(0, 36); $('kIcons').innerHTML = GOLDKEY; }
 })();

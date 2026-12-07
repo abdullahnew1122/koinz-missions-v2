@@ -17,14 +17,17 @@ const HERO_FACE = `<svg width="267" height="208" viewBox="0 0 267 208" fill="non
 const happy = (img, pw, ph, rt, fw) => { const k = fw / 267; return { img, pw, ph, svg: HERO_FACE, rt: [[rt[0][0] * k, rt[0][1] * k, rt[0][2]], [rt[1][0] * k, rt[1][1] * k, rt[1][2]]] }; };
 const A = '/case-study/assets/';
 Object.assign(C, {
-  hero: happy(A + 'k-hero.png', 506, 506, [[0.9919, -0.1271, 150.86], [0.1271, 0.9919, 36.46]], 267),
-  talk: happy(A + 'k-talk.png', 418, 418, [[0.9919, -0.1271, 124.6217], [0.1271, 0.9919, 30.1166]], 221),
-  offer: { img: A + 'k-offer.png', pw: 686, ph: 700, svg: HERO_FACE, rt: [[1.298, -0.2012, 244.56], [0.2012, 1.298, 48.41]] },
-  cheer: happy(A + 'k-cheer.png', 416.11, 418, [[0.9879, -0.1553, 116.1494], [0.1553, 0.9879, 23.9455]], 243),
-  event: happy(A + 'k-event.png', 311.87, 418, [[0.9918, -0.1278, 101.2229], [0.1278, 0.9918, 117.6958]], 157),
-  saudi: happy(A + 'k-saudi.png', 300.44, 418, [[0.9862, -0.1656, 91.141], [0.1656, 0.9862, 59]], 178)
+  hero: happy(A + 'k-hero.webp', 506, 506, [[0.9919, -0.1271, 150.86], [0.1271, 0.9919, 36.46]], 267),
+  talk: happy(A + 'k-talk.webp', 418, 418, [[0.9919, -0.1271, 124.6217], [0.1271, 0.9919, 30.1166]], 221),
+  offer: { img: A + 'k-offer.webp', pw: 686, ph: 700, svg: HERO_FACE, rt: [[1.298, -0.2012, 244.56], [0.2012, 1.298, 48.41]] },
+  cheer: happy(A + 'k-cheer.webp', 416.11, 418, [[0.9879, -0.1553, 116.1494], [0.1553, 0.9879, 23.9455]], 243),
+  event: happy(A + 'k-event.webp', 311.87, 418, [[0.9918, -0.1278, 101.2229], [0.1278, 0.9918, 117.6958]], 157),
+  saudi: happy(A + 'k-saudi.webp', 300.44, 418, [[0.9862, -0.1656, 91.141], [0.1656, 0.9862, 59]], 178)
 });
-Object.values(C).forEach(c => { const i = new Image(); i.src = c.img; });
+// preload only the poses this page uses (the prototype's own screens load inside each phone)
+['hero', 'talk', 'offer', 'cheer', 'event', 'saudi', 'jump', 'cage0', 'cage1', 'cage2', 'cage3'].forEach(k => { if (C[k]) { const i = new Image(); i.src = C[k].img; } });
+// a phone fades in only once its prototype has loaded and decoded its images
+addEventListener('message', e => { if (e.data !== 'ready') return; document.querySelectorAll('.phone iframe').forEach(f => { if (f.contentWindow === e.source) f.closest('.phone').classList.add('ready'); }); });
 
 let uid = 0;
 const live = new Set();
@@ -253,7 +256,7 @@ function placeProps() {
     const top = sec.getBoundingClientRect().top + scrollY, h = sel === '#ideas' ? innerHeight : sec.offsetHeight;
     list.forEach(([name, x, y, w, r, b, o, sp], i) => {
       if (mobile) { w *= .6; if (sel === '.end') y *= .5; } // phones: smaller props, and keep the end title clear
-      const img = new Image(); img.src = P + 'prop-' + name + '.png'; img.alt = '';
+      const img = new Image(); img.src = P + 'prop-' + name + '.webp'; img.alt = '';
       img.style.cssText = `--w:${w}px;--r:${r}deg;--b:${b}px;--o:${o};--d:${5 + i}s;left:${x * vw - w / 2}px;top:${top + y * h - w / 2}px`;
       img.onerror = () => img.remove();
       host.appendChild(img); propEls.push({ img, sec, sp, pinned: sel === '#ideas', y0: top + y * h });
@@ -287,7 +290,7 @@ function slideProps(idx) {
   const host = $('pprops');
   host.querySelectorAll('img').forEach(i => { i.classList.remove('in'); i.classList.add('out'); setTimeout(() => i.remove(), 550); });
   SLIDE_PROPS[idx].forEach(([n, x, y, w, r, b, o], i) => {
-    const img = new Image(); img.src = P + 'prop-' + n + '.png'; img.alt = '';
+    const img = new Image(); img.src = P + 'prop-' + n + '.webp'; img.alt = '';
     const fx = (x < 50 ? -1 : 1) * 160, fy = (y < 50 ? -1 : 1) * 120;
     img.style.cssText = `--x:${x}%;--y:${y}%;--w:${w}px;--r:${r}deg;--b:${b}px;--o:${o};--fx:${fx}px;--fy:${fy}px;--d:${4 + i * 1.3}s`;
     host.appendChild(img); setTimeout(() => img.classList.add('in'), 120 + i * 90);

@@ -80,7 +80,22 @@ const buzz = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e)
 /* ---------- state + navigation ---------- */
 const S = { keys: 0, started: false, done: false, busy: false, tipShown: false };
 let cur = 'lock';
+const SHEETS = ['details', 'progress'];
+function openSheet(id) {
+  SHEETS.forEach(s => { if (s !== id) closeSheet(s, true); });
+  const el = $(id); el.classList.add('open'); requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('show')));
+}
+function closeSheet(id, now) {
+  const el = $(id); if (!el.classList.contains('open')) return;
+  el.classList.remove('show'); if (now) el.classList.remove('open'); else setTimeout(() => { if (!el.classList.contains('show')) el.classList.remove('open'); }, 450);
+}
 function show(id, anim = 'enter') {
+  if (SHEETS.includes(id)) { // details + progress are bottom sheets over Home
+    if (cur !== 'home') show('home', 'fade');
+    openSheet(id); return;
+  }
+  SHEETS.forEach(s => closeSheet(s, id !== 'home'));
+  if (id === cur && id === 'home') { onHome(); return; }
   document.querySelectorAll('.scr').forEach(s => s.classList.remove('on', 'enter', 'fade'));
   const el = $(id); el.classList.add('on'); if (anim) el.classList.add(anim); cur = id;
   if (id === 'home') onHome();
@@ -169,10 +184,10 @@ const COPY = [
   ['You’ve got all three keys!', 'Hold on… Koinz is breaking free.', '3 days left']];
 function openProgress() {
   const n = Math.min(S.keys, 3), c = COPY[n];
-  makeChar($('progChar'), n === 3 ? 'shake' : 'sad', n === 3 ? 172 : 123);
+  makeChar($('progChar'), n === 3 ? 'shake' : 'sad', n === 3 ? 124 : 89);
   $('pCoins').innerHTML = coins(n, 36);
   $('pChip').textContent = `${n} of 3 keys`; $('pTitle').textContent = c[0]; $('pBody').textContent = c[1]; $('pDays').textContent = c[2];
-  $('pVch').style.display = n === 2 ? 'block' : 'none'; $('pOrder').style.display = n === 3 ? 'none' : 'flex';
+  $('pOrder').style.display = n === 3 ? 'none' : 'flex';
   show('progress'); setTimeout(() => talk($('progChar'), 700), 400);
 }
 const ACT = {

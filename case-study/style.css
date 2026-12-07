@@ -8,7 +8,7 @@ a{color:inherit}
 
 /* ---------- track + travelling K ---------- */
 #track{position:absolute;left:0;top:0;width:100%;pointer-events:none;z-index:2;overflow:visible}
-#track path{fill:none;stroke:var(--o);stroke-opacity:.55;stroke-width:2.5;stroke-dasharray:14 12;stroke-linecap:round}
+#track path{fill:none;stroke:var(--o);stroke-opacity:.28;stroke-width:1.6;stroke-dasharray:10 12;stroke-linecap:round}
 #tk{position:absolute;left:0;top:0;z-index:20;pointer-events:none;will-change:transform;opacity:0;transition:opacity .3s}
 #tk.on{opacity:1}
 .tkin{position:relative;width:100%;height:100%;transform-origin:50% 60%;transform-style:preserve-3d}
@@ -291,4 +291,4 @@ main{z-index:auto}
 .phones.two .phone{width:240px;height:501px;border-radius:36px}
 .phones.two .phone iframe{transform:scale(.5973)}
 @media (max-width:860px){.phones.two .phone{width:160px;height:337px;border-radius:26px;padding:5px}.phones.two .phone iframe{transform:scale(.4)}.phones.two{gap:10px}}
-html,body{overflow-x:hidden}
+html,body{overflow-x:clip}

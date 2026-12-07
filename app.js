@@ -48,7 +48,9 @@ setInterval(() => live.forEach(el => { if (!el.offsetParent) return; const r = M
 
 
 /* one cage with 4 stacked lock states, aligned to the same face → switching only opens the lock (no flicker) */
-['cage0', 'cage1', 'cage2', 'cage3'].forEach(k => { const i = new Image(); i.src = CHARS[k].img; });
+// load + decode every character up front, so no pose ever pops in late
+const PRELOAD = Object.values(CHARS).map(c => { const i = new Image(); i.src = c.img; return i.decode ? i.decode().catch(() => {}) : Promise.resolve(); });
+['assets/key-gold.png', 'assets/coin-open.svg', 'assets/coin-lock.svg'].forEach(s => { const i = new Image(); i.src = s; });
 function makeCage(el, w, state = 0) {
   makeChar(el, 'cage0', w);
   el.style.backgroundImage = 'none';
@@ -112,8 +114,11 @@ function show(id, anim = 'enter') {
   }
   SHEETS.forEach(s => closeSheet(s, id !== 'home'));
   if (id === cur && id === 'home') { onHome(); return; }
-  document.querySelectorAll('.scr').forEach(s => s.classList.remove('on', 'enter', 'fade'));
-  const el = $(id); el.classList.add('on'); if (anim) el.classList.add(anim); cur = id;
+  const prev = cur && $(cur);
+  document.querySelectorAll('.scr').forEach(s => { if (!(anim === 'fade' && s === prev)) s.classList.remove('on', 'enter', 'fade', 'under'); });
+  const el = $(id); el.classList.remove('under'); el.classList.add('on'); if (anim) el.classList.add(anim); cur = id;
+  // crossfade: the old screen stays underneath until the new one is fully in (no blank flash)
+  if (anim === 'fade' && prev && prev !== el) { prev.classList.add('under'); setTimeout(() => { if (cur !== prev.id) prev.classList.remove('on', 'enter', 'fade', 'under'); }, 380); }
   if (id === 'home') onHome();
 }
 let tt;

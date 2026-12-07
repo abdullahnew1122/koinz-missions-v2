@@ -90,23 +90,24 @@ LA[1].classList.add('off');
 let anchors = [], docH = 0, mobile = false;
 function layout() {
   mobile = innerWidth < 860;
-  const vw = document.documentElement.clientWidth, vh = innerHeight, base = mobile ? 110 : Math.min(230, vw * .16);
+  const vw = document.documentElement.clientWidth, vh = innerHeight, base = mobile ? 90 : Math.min(230, vw * .16);
   anchors = [];
   const pin = $('ideas'), pinTop = pin.getBoundingClientRect().top + scrollY, seg = (pin.offsetHeight - vh) / 5;
   document.querySelectorAll('[data-k]').forEach(el => {
     const r = el.getBoundingClientRect(), top = r.top + scrollY;
     let x = +el.dataset.kx * vw, y;
-    if (el.dataset.demo && !mobile) { const t = el.querySelector('.rtext').getBoundingClientRect(), ph = el.querySelector('.phone').getBoundingClientRect(); x = (t.right < ph.left ? (t.right + ph.left) : (ph.right + t.left)) / 2; }
+    if (el.dataset.demo && !mobile) { const t = el.querySelector('.rtext').getBoundingClientRect(), ph = el.querySelector('.phones').getBoundingClientRect(); x = (t.right < ph.left ? (t.right + ph.left) : (ph.right + t.left)) / 2; }
     let isPin = el.dataset.pin != null, size = base * (+el.dataset.ks || 1);
-    if (isPin) { y = pinTop + (+el.dataset.pin + .5) * seg + vh * .5; if (mobile) { x = vw * .5; size = base * 1.7; } }
+    if (isPin) { y = pinTop + (+el.dataset.pin + .5) * seg + vh * .5; if (mobile) { x = vw * .5; size = base * 1.9; y -= vh * .02; } }
     else if (el.dataset.ky) y = top + r.height * +el.dataset.ky;
-    else if (mobile) { y = top + 70; x = +el.dataset.kx < .5 ? vw * .2 : vw * .8; size = base * .8; }
+    else if (mobile) { y = top + 64; x = vw * .86; size = base * .72; } // phones: the K walks down the right margin, above each section title
     else y = top + r.height * .5;
     if (mobile && el.dataset.ky) { size = base * (+el.dataset.ks || 1) * 1.2; }
     anchors.push({ el, x, y, size, key: el.dataset.k, pin: isPin, spin: !!el.dataset.kspin });
   });
   anchors.sort((a, b) => a.y - b.y);
-  docH = document.documentElement.scrollHeight;
+  $('track').style.height = '0px'; $('props').style.height = '0px';
+  docH = document.querySelector('.end').getBoundingClientRect().bottom + scrollY;
   drawTrack();
   update(true);
 }
@@ -245,7 +246,7 @@ const PROPS = [
 ];
 const propEls = [];
 function placeProps() {
-  const host = $('props'); host.innerHTML = ''; propEls.length = 0; host.style.height = document.documentElement.scrollHeight + 'px';
+  const host = $('props'); host.innerHTML = ''; propEls.length = 0; host.style.height = '0px'; host.style.height = (document.querySelector('.end').getBoundingClientRect().bottom + scrollY) + 'px'; host.style.overflow = 'hidden';
   const vw = document.documentElement.clientWidth;
   PROPS.forEach(([sel, list]) => { if (!list) return; const sec = document.querySelector(sel); if (!sec) return;
     const top = sec.getBoundingClientRect().top + scrollY, h = sel === '#ideas' ? innerHeight : sec.offsetHeight;
@@ -271,10 +272,6 @@ function propsTick() {
 addEventListener('scroll', () => requestAnimationFrame(propsTick), { passive: true });
 addEventListener('resize', placeProps); addEventListener('load', () => setTimeout(placeProps, 700));
 
-/* rotate message: hide for this visit once dismissed */
-try { if (sessionStorage.getItem('rotSkip')) $('rotate').classList.add('skip'); } catch (e) {}
-$('rotSkip').addEventListener('click', () => { $('rotate').classList.add('skip'); try { sessionStorage.setItem('rotSkip', 1); } catch (e) {} });
-
 /* Endless ideas: each slide brings its own props around the K (x%, y%, width, rotation, blur, opacity) */
 const SLIDE_PROPS = [
   [],                                                                                               // talks: nothing
@@ -294,3 +291,4 @@ function slideProps(idx) {
     host.appendChild(img); setTimeout(() => img.classList.add('in'), 120 + i * 90);
   });
 }
+

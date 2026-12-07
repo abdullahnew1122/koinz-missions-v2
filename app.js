@@ -62,8 +62,8 @@ function setCage(el, state) { // the next state fades in on top, then the old on
   setTimeout(() => ls.forEach((l, i) => { if (i !== state) l.style.opacity = 0; }), 200);
 }
 
-makeChar($('popChar'), 'wave', 180);
-makeChar($('peekChar'), 'wave', 110, 0, 0);
+makeCage($('popChar'), 200);
+makeCage($('peekChar'), 112); $('peekChar').style.left = '0px'; $('peekChar').style.top = '0px';
 $('peekChar').style.transform = 'translate(-24px,3px) rotate(10deg)'; $('peekChar').style.transformOrigin = '0 0';
 makeCage($('detChar'), 158);
 makeCage($('keyChar'), 236);
@@ -330,8 +330,8 @@ $('restart').addEventListener('click', () => location.reload());
   }
   const SEQ = {
     // 01 Discover: notification → opens Home → the caged K peeks in and out of the corner
-    discover: async () => { show('lock', null); await step(900); dropNotif(); await step(1800); await tap($('notif'));
-      show('home', 'fade'); onHome(); await step(500); startPeek(); await step(9000); stopPeek(); },
+    discover: async () => { show('lock', null); await step(1000); dropNotif(); await step(3400); await tap($('notif')); await step(400); },
+    peek: async () => { show('home', null); onHome(); await step(600); startPeek(); await step(9500); stopPeek(); await step(600); },
     // 02 Start: the popup → See the mission → Let's go (the mission starts)
     start: async () => { show('home', null); onHome(); openPopup(); await step(2200); await tap($('seeMission')); closePopup(); show('details'); await step(2200);
       await tap($('details').querySelector('[data-act=letsGo]')); S.started = true; closeSheet('details'); await step(600); show('home', 'fade'); toast('Mission started'); await step(1600); },
@@ -343,6 +343,6 @@ $('restart').addEventListener('click', () => location.reload());
   async function loop() { const g = ++gen; while (playing && g === gen) { reset(); try { await SEQ[demo](); } catch (e) { if (e !== 'stop') console.error(e); return; } } }
   addEventListener('message', e => { if (e.data === 'play' && !playing) { playing = true; loop(); } if (e.data === 'pause') { playing = false; gen++; } });
   reset(); // first frame of each demo, shown still until the K arrives
-  ({ discover: () => show('lock', null), start: () => { show('home', null); $('popup').classList.add('on'); }, track: () => { S.started = true; S.keys = 1; show('home', null); onHome(); }, win: () => { show('break', null); $('bCoins').innerHTML = coins(0, 36); $('bKeys').innerHTML = GOLDKEY.repeat(3); makeCage($('shakeChar'), 236, 0); } })[demo]?.();
+  ({ discover: () => show('lock', null), peek: () => { show('home', null); onHome(); }, start: () => { show('home', null); $('popup').classList.add('on'); }, track: () => { S.started = true; S.keys = 1; show('home', null); onHome(); }, win: () => { show('break', null); $('bCoins').innerHTML = coins(0, 36); $('bKeys').innerHTML = GOLDKEY.repeat(3); makeCage($('shakeChar'), 236, 0); } })[demo]?.();
   function keyMomentStatic() { $('kCoins').innerHTML = coins(0, 36); $('kIcons').innerHTML = GOLDKEY; }
 })();

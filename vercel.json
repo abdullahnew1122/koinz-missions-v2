@@ -21,6 +21,12 @@
   ],
   "rewrites": [
     {
+      "source": "/prototype",
+      "destination": "/index.html"
+    }
+  ],
+  "redirects": [
+    {
       "source": "/",
       "has": [
         {
@@ -34,11 +40,8 @@
           "key": "demo"
         }
       ],
-      "destination": "/case-study"
-    },
-    {
-      "source": "/prototype",
-      "destination": "/index.html"
+      "destination": "/case-study",
+      "permanent": false
     }
   ]
 }

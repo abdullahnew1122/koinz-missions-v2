@@ -185,7 +185,7 @@ const COPY = [
 function openProgress() {
   const n = Math.min(S.keys, 3), c = COPY[n];
   makeChar($('progChar'), n === 3 ? 'shake' : 'sad', n === 3 ? 124 : 89);
-  $('pCoins').innerHTML = coins(n, 36);
+  $('pCoins').innerHTML = coins(0, 36) ; $('pKeys').innerHTML = GOLDKEY.repeat(n).replace(/height="42"/g, 'height="26"');
   $('pChip').textContent = `${n} of 3 keys`; $('pTitle').textContent = c[0]; $('pBody').textContent = c[1]; $('pDays').textContent = c[2];
   $('pOrder').style.display = n === 3 ? 'none' : 'flex';
   show('progress'); setTimeout(() => talk($('progChar'), 700), 400);
@@ -217,8 +217,8 @@ document.addEventListener('click', e => { const h = e.target.closest('[data-act]
 const KEYCOPY = [['First key!', '1 of 3'], ['Second key!', '2 of 3'], ['And the third!', '3 of 3']];
 async function keyMoment() {
   const n = S.keys;
-  $('kCoins').innerHTML = coins(n, 36);
-  $('kIcons').innerHTML = GOLDKEY.repeat(3 - n); // keys still to collect
+  $('kCoins').innerHTML = coins(0, 36); // the locks stay closed until all 3 keys are in
+  $('kIcons').innerHTML = GOLDKEY.repeat(n); // keys collected so far
   $('kTitle').textContent = KEYCOPY[n - 1][0]; $('kSub').textContent = KEYCOPY[n - 1][1];
   show('key', 'fade');
   const last = $('kCoins').children[n - 1]; last.classList.add('bounceIn');
@@ -229,17 +229,35 @@ async function keyMoment() {
 
 /* ---------- 7 · shake → break → 8 · free → 9 · gift ---------- */
 async function breakFree() {
-  const ch = $('shakeChar'), c = $('count');
-  $('bCoins').innerHTML = coins(3, 36);
-  show('break', 'fade'); await wait(300);
-  const steps = [['3…', 'shakeS', 523, [40], .25], ['2…', 'shakeM', 659, [60, 40, 60], .4], ['1…', 'shakeL', 784, [90, 30, 90, 30, 90], .55]];
-  for (const [t, cls, f, vib, vol] of steps) {
-    c.textContent = t; c.classList.remove('bounceIn'); void c.offsetWidth; c.classList.add('bounceIn');
-    ch.classList.remove('shakeS', 'shakeM', 'shakeL'); ch.classList.add(cls);
-    SFX.tick(f); SFX.rattle(14, vol); buzz(vib); talk(ch, 800);
-    await wait(950);
+  // all 3 keys collected → the cage still has 3 closed locks → each key opens one lock → the open cage shakes hard → Koinz breaks out
+  const ch = $('shakeChar');
+  makeChar(ch, 'sad', 196);
+  $('bCoins').innerHTML = coins(0, 36);
+  $('bKeys').innerHTML = GOLDKEY.repeat(3);
+  $('bTitle').textContent = 'Unlocking the cage…'; $('bSub').textContent = '3 keys, 3 locks';
+  show('break', 'fade'); await wait(700);
+  const app = $('app'), k = app.offsetWidth / app.getBoundingClientRect().width;
+  const keys = [...$('bKeys').children], locks = [...$('bCoins').children];
+  for (let i = 0; i < 3; i++) {
+    const kr = keys[i].getBoundingClientRect(), lr = locks[i].getBoundingClientRect();
+    const dx = ((lr.left + lr.width / 2) - (kr.left + kr.width / 2)) * k, dy = ((lr.top + lr.height / 2) - (kr.top + kr.height / 2)) * k;
+    await keys[i].animate([{ transform: 'none' }, { transform: `translate(${dx}px,${dy}px) rotate(-20deg) scale(.7)` }], { duration: 520, easing: 'cubic-bezier(.5,0,.3,1)', fill: 'forwards' }).finished;
+    keys[i].style.opacity = 0;
+    locks[i].outerHTML = coin(true, 36); const opened = $('bCoins').children[i]; opened.classList.add('bounceIn');
+    SFX.key(); buzz([25, 30, 40]); talk(ch, 400);
+    await wait(380);
+    if (i < 2) locks[i + 1] = $('bCoins').children[i + 1];
   }
-  ch.classList.remove('shakeS', 'shakeM', 'shakeL');
+  $('bTitle').textContent = 'All locks are open!'; $('bSub').textContent = 'Koinz is breaking free';
+  await wait(600);
+  // the open cage shakes harder and harder
+  makeChar(ch, 'shake', 287); ch.style.marginTop = '20px';
+  for (const [cls, vib, vol] of [['shakeS', [40], .25], ['shakeM', [60, 40, 60], .4], ['shakeL', [90, 30, 90, 30, 90], .6]]) {
+    ch.classList.remove('shakeS', 'shakeM', 'shakeL'); ch.classList.add(cls);
+    SFX.rattle(14, vol); buzz(vib); talk(ch, 700);
+    await wait(800);
+  }
+  ch.classList.remove('shakeS', 'shakeM', 'shakeL'); ch.style.marginTop = '56px';
   SFX.crack(); buzz([200, 40, 120]); $('flash').classList.remove('go'); void $('flash').offsetWidth; $('flash').classList.add('go');
   shards(ch); await wait(380);
   show('free', 'fade'); $('freeChar').classList.remove('bounceIn'); void $('freeChar').offsetWidth; $('freeChar').classList.add('bounceIn');

@@ -212,7 +212,7 @@ svg{display:block}
 .mom h2{margin:0;font-size:26px;font-weight:700;text-align:center}
 .mom p{margin:6px 0 0;font-size:13px;color:var(--g6);text-align:center}
 .kicons{display:flex;gap:10px;height:42px;margin:20px 0 34px}
-#count{font-size:62px;font-weight:900;color:var(--o);letter-spacing:-1px;margin-top:24px}
+#bKeys img{transition:opacity .2s}
 .shakeS{animation:shk .12s linear infinite}.shakeM{animation:shk2 .08s linear infinite}.shakeL{animation:shk3 .05s linear infinite}
 @keyframes shk{25%{transform:translate(-2px,0) rotate(-1deg)}75%{transform:translate(2px,0) rotate(1deg)}}
 @keyframes shk2{25%{transform:translate(-5px,1px) rotate(-2.5deg)}75%{transform:translate(5px,-1px) rotate(2.5deg)}}
@@ -317,7 +317,7 @@ svg{display:block}
   <!-- 5 · Progress (bottom sheet, details inline) -->
   <div class="sheet" id="progress"><div class="sdim" data-act="home"></div><div class="panel"><i class="grab"></i>
   <div class="mhdr"><button class="x" data-act="home" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" stroke="#212121" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button><div><b>Mission of the week</b><span id="pDays">7 days left</span></div></div>
-  <div class="pcard"><div class="ch rel" id="progChar"></div><div class="coins" id="pCoins" style="margin-top:8px"></div></div>
+  <div class="pcard"><div class="ch rel" id="progChar"></div><div class="coins" id="pCoins" style="margin-top:8px"></div><div class="kicons" id="pKeys" style="margin:0;height:26px;gap:8px"></div></div>
   <div class="pbody">
     <div><span class="chip o" id="pChip">0 of 3 keys</span></div>
     <h2 id="pTitle">3 locks between you and Koinz</h2>
@@ -353,10 +353,11 @@ svg{display:block}
   <div class="bh"></div><div class="veil"></div><div class="grad"></div>
   <div class="sb"><span class="clk">9:41</span><span class="sbi" data-c="#212121"></span></div>
   <div class="col">
-    <div class="ch rel" id="shakeChar" style="margin-top:50px"></div>
-    <div class="coins" id="bCoins" style="margin-top:-18px"></div>
-    <h2 id="count">3…</h2>
-    <p>Koinz is breaking free</p>
+    <div class="ch rel" id="shakeChar" style="margin-top:56px"></div>
+    <div class="coins" id="bCoins" style="margin-top:-6px"></div>
+    <div class="kicons" id="bKeys"></div>
+    <h2 id="bTitle">Unlocking the cage…</h2>
+    <p id="bSub">3 keys, 3 locks</p>
   </div>
 </section>
 

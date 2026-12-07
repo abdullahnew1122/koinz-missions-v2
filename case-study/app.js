@@ -277,11 +277,11 @@ $('rotSkip').addEventListener('click', () => { $('rotate').classList.add('skip')
 
 /* Endless ideas: each slide brings its own props around the K (x%, y%, width, rotation, blur, opacity) */
 const SLIDE_PROPS = [
-  [['gift', 30, 30, 120, -12, 0, 1], ['smoke', 68, 72, 150, 0, 2, .8], ['key', 22, 74, 80, 24, 1, .9]],
-  [['coupon', 30, 34, 150, -16, 0, 1], ['coupon', 70, 70, 100, 14, 3, .7], ['gift', 24, 76, 100, 8, 1, .9]],
-  [['confetti', 30, 30, 170, -10, 0, 1], ['confetti', 72, 68, 150, 18, 2, .85], ['gift', 26, 74, 120, -8, 0, 1]],
-  [['key', 30, 32, 110, -20, 0, 1], ['lockopen', 72, 70, 130, 10, 1, .95], ['confetti', 24, 76, 130, 6, 2, .8]],
-  [['flag', 30, 32, 140, -8, 0, 1], ['shemagh', 72, 70, 150, 10, 1, .95], ['confetti', 24, 76, 120, -6, 2, .8]]];
+  [],                                                                                               // talks: nothing
+  [['coupon', 28, 32, 150, -16, 0, 1], ['coupon', 72, 72, 110, 14, 2, .85], ['coupon', 22, 76, 90, 22, 3, .7]],          // coupon K: tickets only
+  [['gift', 28, 32, 130, -12, 0, 1], ['confetti', 72, 70, 160, 14, 1, .9], ['gift', 22, 76, 100, 10, 2, .8]],             // cheering: gifts + confetti
+  [['flag', 28, 32, 140, -8, 0, 1], ['flag', 72, 72, 110, 10, 2, .85]],                                                   // holding the flag: flags only
+  [['shemagh', 28, 32, 150, -8, 0, 1], ['shemagh', 72, 72, 120, 10, 2, .85], ['flag', 22, 78, 110, -6, 1, .9], ['flag', 76, 30, 100, 12, 2, .8]]]; // Saudi look: shemaghs + flags
 let pslide = -1;
 function slideProps(idx) {
   if (idx === pslide) return; pslide = idx;

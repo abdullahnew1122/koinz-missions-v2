@@ -149,12 +149,12 @@ let barT = null;
 async function floatBar() {
   renderBar(); const b = $('bar');
   b.classList.remove('shrink', 'show'); $('mIcon').classList.remove('on');
-  await wait(60); b.classList.add('show'); SFX.whoosh(); buzz(20);
+  await wait(60); b.classList.add('show');
   clearTimeout(barT); barT = setTimeout(tuckBar, 3000);
 }
 async function tuckBar() {
   const b = $('bar'); if (!b.classList.contains('show')) return;
-  b.classList.add('shrink'); SFX.shrink();
+  b.classList.add('shrink');
   await wait(450); b.classList.remove('show'); $('mIcon').classList.remove('on'); void $('mIcon').offsetWidth; $('mIcon').classList.add('on');
   await wait(650); b.classList.remove('shrink');
   if (!S.tipShown) { S.tipShown = true; $('tip').classList.add('on'); setTimeout(() => $('tip').classList.remove('on'), 3200); }

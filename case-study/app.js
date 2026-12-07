@@ -68,7 +68,13 @@ document.querySelectorAll('.ch[data-char]').forEach(el => makeChar(el, el.datase
 const tk = $('tk'), tkin = $('tkin'), LA = [$('tkA'), $('tkB')];
 const REF = 300; // built at 300px tall, scaled to each anchor
 let front = 0, pose = null, tkc = LA[0];
-function buildInto(el, key) { const c = key.startsWith('cage') ? C.cage0 : C[key]; makeChar(el, key, REF * c.pw / c.ph); }
+// line every pose up by its face, so the face stays on the K's path while the pose changes
+function faceShift(c) {
+  const sw = +(/width="([\d.]+)"/.exec(c.svg) || [0, 0])[1]; if (!sw) return 0;
+  const [[a, , tx], [cc]] = c.rt, fw = sw * Math.hypot(a, cc);
+  return (c.pw / 2 - (tx + fw / 2)) * REF / c.ph;
+}
+function buildInto(el, key) { const c = key.startsWith('cage') ? C.cage0 : C[key]; makeChar(el, key, REF * c.pw / c.ph); el.style.translate = `calc(-50% + ${faceShift(c).toFixed(1)}px) 0`; }
 tk.style.width = REF + 'px'; tk.style.height = REF + 'px';
 let swapT = null;
 function setPose(key, how) {
@@ -107,6 +113,7 @@ function layout() {
     else if (mobile) { y = top + 64; x = vw - 26; size = base * .62; } // phones: the K peeks in from the right edge, clear of the text
     else y = top + r.height * .5;
     if (mobile && el.dataset.ky) { size = base * (+el.dataset.ks || 1) * 1.2; }
+    if (el.classList.contains('end')) { const h2 = el.querySelector('h2').getBoundingClientRect().top + scrollY; y = Math.min(y, h2 - size * .55 - 6); } // land just above the title
     anchors.push({ el, x, y, size, key: el.dataset.k, pin: isPin, spin: !!el.dataset.kspin });
   });
   anchors.sort((a, b) => a.y - b.y);
@@ -299,3 +306,11 @@ function slideProps(idx) {
 /* 08 · scale the coded widget screens to their card */
 function fitEscr() { document.querySelectorAll('.escr').forEach(e => { const s = e.clientWidth / 300; e.firstElementChild.style.transform = `scale(${s})`; }); }
 addEventListener('resize', fitEscr); fitEscr(); addEventListener('load', fitEscr);
+
+/* when content below loads (images, phones) the page gets taller: re-measure the K's stops, the path and the props */
+let lastH = 0, reT;
+new ResizeObserver(() => {
+  const h = document.querySelector('main').offsetHeight;
+  if (Math.abs(h - lastH) < 2) return; lastH = h;
+  clearTimeout(reT); reT = setTimeout(() => { layout(); placeProps(); }, 120);
+}).observe(document.querySelector('main'));

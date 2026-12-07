@@ -74,6 +74,7 @@ function setPose(key, how) {
     }, 220);
     return;
   }
+  tkin.style.transition = 'transform .3s ease'; tkin.style.transform = 'rotateY(0deg)'; // never get stuck mid-spin
   const next = LA[1 - front]; buildInto(next, key);
   next.classList.add('off'); void next.offsetWidth;
   next.classList.remove('off'); LA[front].classList.add('off');
@@ -89,7 +90,9 @@ function layout() {
   const pin = $('ideas'), pinTop = pin.getBoundingClientRect().top + scrollY, seg = (pin.offsetHeight - vh) / 5;
   document.querySelectorAll('[data-k]').forEach(el => {
     const r = el.getBoundingClientRect(), top = r.top + scrollY;
-    let x = +el.dataset.kx * vw, y, isPin = el.dataset.pin != null, size = base * (+el.dataset.ks || 1);
+    let x = +el.dataset.kx * vw, y;
+    if (el.dataset.demo && !mobile) { const t = el.querySelector('.rtext').getBoundingClientRect(), ph = el.querySelector('.phone').getBoundingClientRect(); x = (t.right < ph.left ? (t.right + ph.left) : (ph.right + t.left)) / 2; }
+    let isPin = el.dataset.pin != null, size = base * (+el.dataset.ks || 1);
     if (isPin) { y = pinTop + (+el.dataset.pin + .5) * seg + vh * .5; if (mobile) { x = vw * .5; size = base * 1.7; } }
     else if (el.dataset.ky) y = top + r.height * +el.dataset.ky;
     else if (mobile) { y = top + 70; x = +el.dataset.kx < .5 ? vw * .2 : vw * .8; size = base * .8; }
@@ -125,12 +128,12 @@ function update(force) {
   tgt = { x, y, s, pinned: a.pin && b.pin }; if (force || !cur) cur = { x, y, s };
   const target = m < .5 ? a : b;
   if (introDone) setPose(target.key, (target.pin && (a.pin || b.pin)) || target.spin ? 'spin' : 'fade');
-  pinUpdate(); rowsUpdate(ty); widgetsUpdate();
+  pinUpdate(); widgetsUpdate();
 }
 let tgt = null, cur = null;
 (function tick() { // ease the K toward its target every frame, so it glides instead of jumping
   if (tgt && cur) { const k = .14; cur.x += (tgt.x - cur.x) * k; cur.y += (tgt.y - cur.y) * (tgt.pinned ? 1 : .2); cur.s += (tgt.s - cur.s) * k;
-    tk.style.transform = `translate(${cur.x}px,${cur.y}px) translate(-50%,-50%) scale(${cur.s})`; }
+    tk.style.transform = `translate(${cur.x}px,${cur.y}px) translate(-50%,-50%) scale(${cur.s})`; rowsUpdate(); }
   requestAnimationFrame(tick);
 })();
 addEventListener('scroll', () => requestAnimationFrame(() => update()), { passive: true });
@@ -159,15 +162,18 @@ function pinUpdate() {
 
 /* ---------- 06 · live prototype rows: play only while the K is beside them ---------- */
 const rows = [...document.querySelectorAll('.row[data-demo]')];
-function rowsUpdate(ty) {
+// a phone plays only while the travelling K is actually standing next to it
+function rowsUpdate() {
+  if (!cur) return;
   rows.forEach(r => {
-    const top = r.getBoundingClientRect().top + scrollY, mid = top + r.offsetHeight / 2, vh = innerHeight;
-    const near = Math.abs(mid - ty) < r.offsetHeight * .55, soon = Math.abs(mid - ty) < vh * 1.6;
-    r.querySelectorAll('iframe').forEach(f => { if (soon && !f.src) f.src = f.dataset.src; });
+    const rr = r.getBoundingClientRect(), top = rr.top + scrollY, bot = top + rr.height;
+    const kInRow = cur.y > top + rr.height * .15 && cur.y < bot - rr.height * .15;
+    const arrived = tgt && Math.abs(tgt.y - cur.y) < 60 && Math.abs(tgt.x - cur.x) < 60;
+    const near = introDone && kInRow && arrived;
+    if (Math.abs(rr.top) < innerHeight * 2.5) r.querySelectorAll('iframe').forEach(f => { if (!f.src) f.src = f.dataset.src; });
     if (near !== r.classList.contains('playing')) {
       r.classList.toggle('playing', near);
-      const send = () => r.querySelectorAll('iframe').forEach(f => { try { f.contentWindow.postMessage(near ? 'play' : 'pause', '*'); } catch (e) {} });
-      send(); if (near) r.querySelectorAll('iframe').forEach(f => f.addEventListener('load', send, { once: true }));
+      r.querySelectorAll('iframe').forEach(f => { const send = () => { try { f.contentWindow.postMessage(near ? 'play' : 'pause', '*'); } catch (e) {} }; send(); if (near) f.addEventListener('load', send, { once: true }); });
     }
   });
 }
@@ -214,3 +220,43 @@ addEventListener('pointermove', e => {
 });
 buildInto(LA[0], 'hero'); pose = 'hero';
 addEventListener('load', () => setTimeout(play, 300));
+
+/* ---------- background props per section (from Figma "Props · background") ---------- */
+const P = '/case-study/assets/props/';
+// [section selector, [prop, x(0-1), y(0-1 of section), width px, rotation, blur px, opacity, parallax speed]]
+const PROPS = [
+  ['#ideas', [['coupon', .82, .18, 130, 14, 0, .9, .25], ['confetti', .1, .55, 150, -10, 2, .8, .4], ['flag', .86, .7, 120, 8, 1, .85, .15], ['shemagh', .12, .85, 150, -6, 0, .9, .3], ['gift', .55, .93, 110, 10, 3, .6, .5]]],
+  ['#story', [['lock', .1, .25, 120, -12, 0, .95, .25], ['key', .32, .8, 90, 22, 1, .8, .4], ['lock', .9, .82, 80, 10, 4, .5, .6]]],
+  ['#goals', [['key', .08, .2, 100, -18, 0, .9, .3], ['key', .93, .3, 70, 28, 3, .6, .5], ['lockopen', .9, .85, 120, 8, 0, .9, .2]]],
+  ['.exp', [['smoke', .06, .08, 160, 0, 2, .7, .3], ['key', .95, .32, 80, 20, 1, .8, .4], ['lockopen', .04, .62, 110, -10, 1, .8, .3], ['confetti', .94, .9, 170, 12, 0, .9, .25], ['gift', .5, .99, 120, -6, 2, .7, .4]]],
+  ['#widgets', [['gift', .94, .15, 110, 12, 2, .7, .4], ['coupon', .04, .9, 120, -14, 1, .8, .3]]],
+  ['#summary', [['confetti', .92, .2, 150, -8, 1, .8, .3], ['gift', .06, .8, 120, 8, 0, .9, .25]]],
+  ['.end', [['confetti', .15, .2, 200, -10, 0, .9, .3], ['confetti', .85, .15, 170, 14, 2, .7, .5], ['gift', .8, .7, 140, -8, 0, .95, .2], ['key', .2, .72, 100, 20, 1, .9, .35], ['smoke', .5, .08, 180, 0, 3, .5, .4]]]
+];
+const propEls = [];
+function placeProps() {
+  const host = $('props'); host.innerHTML = ''; propEls.length = 0; host.style.height = document.documentElement.scrollHeight + 'px';
+  const vw = document.documentElement.clientWidth;
+  PROPS.forEach(([sel, list]) => { if (!list) return; const sec = document.querySelector(sel); if (!sec) return;
+    const top = sec.getBoundingClientRect().top + scrollY, h = sel === '#ideas' ? innerHeight : sec.offsetHeight;
+    list.forEach(([name, x, y, w, r, b, o, sp], i) => {
+      const img = new Image(); img.src = P + 'prop-' + name + '.png'; img.alt = '';
+      img.style.cssText = `--w:${w}px;--r:${r}deg;--b:${b}px;--o:${o};--d:${5 + i}s;left:${x * vw - w / 2}px;top:${top + y * h - w / 2}px`;
+      img.onerror = () => img.remove();
+      host.appendChild(img); propEls.push({ img, sec, sp, pinned: sel === '#ideas', y0: top + y * h });
+    });
+  });
+  propsTick();
+}
+function propsTick() {
+  const vh = innerHeight;
+  propEls.forEach(p => {
+    const r = p.sec.getBoundingClientRect(), vis = r.top < vh * .85 && r.bottom > vh * .15;
+    let py = (scrollY + vh / 2 - p.y0) * -p.sp;            // parallax drift
+    if (p.pinned) { const into = clamp(-r.top, 0, r.height - vh); py = into; } // ride along while pinned
+    p.img.style.setProperty('--py', py.toFixed(1) + 'px');
+    p.img.classList.toggle('in', vis); p.img.classList.toggle('float', vis);
+  });
+}
+addEventListener('scroll', () => requestAnimationFrame(propsTick), { passive: true });
+addEventListener('resize', placeProps); addEventListener('load', () => setTimeout(placeProps, 700));

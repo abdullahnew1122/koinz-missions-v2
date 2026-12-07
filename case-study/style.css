@@ -260,3 +260,11 @@ main{z-index:auto}
 .rphone{width:64px;height:110px;margin:0 auto;border:4px solid #fff;border-radius:14px;position:relative;animation:rot 2.2s cubic-bezier(.6,0,.3,1) infinite}
 .rphone i{position:absolute;left:50%;bottom:6px;width:16px;height:3px;margin-left:-8px;border-radius:2px;background:#fff}
 @keyframes rot{0%,20%{transform:rotate(0)}55%,80%{transform:rotate(-90deg)}100%{transform:rotate(0)}}
+
+/* props that orbit the K in "Endless ideas", one set per slide */
+.pprops{position:absolute;inset:0;pointer-events:none;z-index:2}
+.pprops img{position:absolute;width:var(--w);left:var(--x);top:var(--y);filter:blur(var(--b)) drop-shadow(0 16px 24px rgba(0,0,0,.14));opacity:0;transform:translate(-50%,-50%) translate(var(--fx),var(--fy)) rotate(calc(var(--r) - 40deg)) scale(.3);transition:opacity .45s ease,transform .8s cubic-bezier(.2,1.5,.4,1)}
+.pprops img.in{opacity:var(--o);transform:translate(-50%,-50%) rotate(var(--r)) scale(1);animation:pfloat2 var(--d) ease-in-out .8s infinite alternate}
+.pprops img.out{opacity:0;transform:translate(-50%,-50%) translate(calc(var(--fx) * -1),calc(var(--fy) * -1)) rotate(calc(var(--r) + 40deg)) scale(.4);transition:opacity .35s,transform .5s ease-in}
+@keyframes pfloat2{to{translate:0 -18px}}
+@media (max-width:860px){.pprops img{width:calc(var(--w)*.55)}}

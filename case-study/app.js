@@ -163,6 +163,7 @@ function pinUpdate() {
   pin.style.background = bg;
   ['slideTxt', 'bubble', 'bigword'].forEach(id => { const e = $(id); e.classList.remove('in'); void e.offsetWidth; e.classList.add('in'); });
   [...$('sDots').children].forEach((d, i) => d.classList.toggle('on', i === idx));
+  slideProps(idx);
 }
 
 /* ---------- 06 · live prototype rows: play only while the K is beside them ---------- */
@@ -234,10 +235,10 @@ addEventListener('load', () => setTimeout(play, 300));
 const P = '/case-study/assets/props/';
 // [section selector, [prop, x(0-1), y(0-1 of section), width px, rotation, blur px, opacity, parallax speed]]
 const PROPS = [
-  ['#ideas', [['coupon', .82, .18, 130, 14, 0, .9, .25], ['confetti', .1, .55, 150, -10, 2, .8, .4], ['flag', .86, .7, 120, 8, 1, .85, .15], ['shemagh', .12, .85, 150, -6, 0, .9, .3], ['gift', .55, .93, 110, 10, 3, .6, .5]]],
   ['#story', [['lock', .1, .25, 120, -12, 0, .95, .25], ['key', .32, .8, 90, 22, 1, .8, .4], ['lock', .9, .82, 80, 10, 4, .5, .6]]],
   ['#goals', [['key', .08, .2, 100, -18, 0, .9, .3], ['key', .93, .3, 70, 28, 3, .6, .5], ['lockopen', .9, .85, 120, 8, 0, .9, .2]]],
   ['.exp', [['smoke', .06, .08, 160, 0, 2, .7, .3], ['key', .95, .32, 80, 20, 1, .8, .4], ['lockopen', .04, .62, 110, -10, 1, .8, .3], ['confetti', .94, .9, 170, 12, 0, .9, .25], ['gift', .5, .99, 120, -6, 2, .7, .4]]],
+  ['#ideas', null],
   ['#widgets', [['gift', .94, .15, 110, 12, 2, .7, .4], ['coupon', .04, .9, 120, -14, 1, .8, .3]]],
   ['#summary', [['confetti', .92, .2, 150, -8, 1, .8, .3], ['gift', .06, .8, 120, 8, 0, .9, .25]]],
   ['.end', [['confetti', .15, .2, 200, -10, 0, .9, .3], ['confetti', .85, .15, 170, 14, 2, .7, .5], ['gift', .8, .7, 140, -8, 0, .95, .2], ['key', .2, .72, 100, 20, 1, .9, .35], ['smoke', .5, .08, 180, 0, 3, .5, .4]]]
@@ -273,3 +274,23 @@ addEventListener('resize', placeProps); addEventListener('load', () => setTimeou
 /* rotate message: hide for this visit once dismissed */
 try { if (sessionStorage.getItem('rotSkip')) $('rotate').classList.add('skip'); } catch (e) {}
 $('rotSkip').addEventListener('click', () => { $('rotate').classList.add('skip'); try { sessionStorage.setItem('rotSkip', 1); } catch (e) {} });
+
+/* Endless ideas: each slide brings its own props around the K (x%, y%, width, rotation, blur, opacity) */
+const SLIDE_PROPS = [
+  [['gift', 30, 30, 120, -12, 0, 1], ['smoke', 68, 72, 150, 0, 2, .8], ['key', 22, 74, 80, 24, 1, .9]],
+  [['coupon', 30, 34, 150, -16, 0, 1], ['coupon', 70, 70, 100, 14, 3, .7], ['gift', 24, 76, 100, 8, 1, .9]],
+  [['confetti', 30, 30, 170, -10, 0, 1], ['confetti', 72, 68, 150, 18, 2, .85], ['gift', 26, 74, 120, -8, 0, 1]],
+  [['key', 30, 32, 110, -20, 0, 1], ['lockopen', 72, 70, 130, 10, 1, .95], ['confetti', 24, 76, 130, 6, 2, .8]],
+  [['flag', 30, 32, 140, -8, 0, 1], ['shemagh', 72, 70, 150, 10, 1, .95], ['confetti', 24, 76, 120, -6, 2, .8]]];
+let pslide = -1;
+function slideProps(idx) {
+  if (idx === pslide) return; pslide = idx;
+  const host = $('pprops');
+  host.querySelectorAll('img').forEach(i => { i.classList.remove('in'); i.classList.add('out'); setTimeout(() => i.remove(), 550); });
+  SLIDE_PROPS[idx].forEach(([n, x, y, w, r, b, o], i) => {
+    const img = new Image(); img.src = P + 'prop-' + n + '.png'; img.alt = '';
+    const fx = (x < 50 ? -1 : 1) * 160, fy = (y < 50 ? -1 : 1) * 120;
+    img.style.cssText = `--x:${x}%;--y:${y}%;--w:${w}px;--r:${r}deg;--b:${b}px;--o:${o};--fx:${fx}px;--fy:${fy}px;--d:${4 + i * 1.3}s`;
+    host.appendChild(img); setTimeout(() => img.classList.add('in'), 120 + i * 90);
+  });
+}

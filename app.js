@@ -12,10 +12,10 @@ document.querySelectorAll('.sbi').forEach(e => e.innerHTML = SBI(e.dataset.c));
 // Saudi riyal sign (the ⃁ glyph is missing from most fonts)
 const SAR = `<svg width=".8em" height=".9em" viewBox="0 0 20 22" style="display:inline-block;vertical-align:-.1em"><g fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M7 2v15.5L3 19M13 4v14"/><path d="M1.5 10.5 18 7M1.5 15.5 18 12M12 21l6-1.3"/></g></svg>`;
 document.querySelectorAll('.sar').forEach(e => e.innerHTML = SAR);
-// hexagon key coin (gold = opened, grey = locked) — Figma "Component 1"
-const coin = (got, s = 30) => `<svg width="${s}" height="${s}" viewBox="0 0 28 28"><defs><linearGradient id="cg${got ? 1 : 0}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${got ? '#FFC24D' : '#C9C9C9'}"/><stop offset="1" stop-color="${got ? '#F08A00' : '#8E8E8E'}"/></linearGradient></defs><path d="M14 1.5 25 7.8v12.4L14 26.5 3 20.2V7.8z" fill="url(#cg${got ? 1 : 0})" stroke="${got ? '#C86A00' : '#7A7A7A'}" stroke-width="1.2"/><path d="M14 4.5 22.4 9.3v9.4L14 23.5 5.6 18.7V9.3z" fill="${got ? '#FFAE2B' : '#A8A8A8'}"/>${got ? '<rect x="10" y="13" width="8" height="6.5" rx="1.5" fill="#fff"/><path d="M11.8 13v-2a2.4 2.4 0 0 1 4.6-1" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round"/>' : '<rect x="10" y="13" width="8" height="6.5" rx="1.5" fill="#fff"/><path d="M11.6 13v-1.8a2.4 2.4 0 0 1 4.8 0V13" stroke="#fff" stroke-width="1.6" fill="none"/>'}<path d="M8 6.5 14 3l6 3.5" stroke="#fff" stroke-opacity=".5" stroke-width="1.2" fill="none"/></svg>`;
+// key coins: the DS "Component 1 · lock status" icons, exported as-is from Figma
+const coin = (got, s = 36) => `<img src="assets/coin-${got ? 'open' : 'lock'}.svg" width="${s}" height="${s}" alt="">`;
 const coins = (n, s) => [0, 1, 2].map(i => coin(i < n, s)).join('');
-const GOLDKEY = `<svg width="22" height="42" viewBox="0 0 22 42"><circle cx="11" cy="10" r="7.5" fill="none" stroke="#E09830" stroke-width="5"/><circle cx="11" cy="10" r="7.5" fill="none" stroke="#FDD46A" stroke-width="2.6"/><rect x="8.6" y="16" width="4.8" height="24" rx="2.4" fill="#E9A63A"/><rect x="13" y="28" width="6" height="3.6" rx="1.4" fill="#E9A63A"/><rect x="13" y="34" width="4.5" height="3.6" rx="1.4" fill="#E9A63A"/></svg>`;
+const GOLDKEY = `<img src="assets/key-gold.png" height="42" alt="">`; // DS key icon from Figma
 
 function clock() {
   const d = new Date(), t = d.toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit' });
@@ -170,7 +170,7 @@ const COPY = [
 function openProgress() {
   const n = Math.min(S.keys, 3), c = COPY[n];
   makeChar($('progChar'), n === 3 ? 'shake' : 'sad', n === 3 ? 172 : 123);
-  $('pCoins').innerHTML = coins(n, 28);
+  $('pCoins').innerHTML = coins(n, 36);
   $('pChip').textContent = `${n} of 3 keys`; $('pTitle').textContent = c[0]; $('pBody').textContent = c[1]; $('pDays').textContent = c[2];
   $('pVch').style.display = n === 2 ? 'block' : 'none'; $('pOrder').style.display = n === 3 ? 'none' : 'flex';
   show('progress'); setTimeout(() => talk($('progChar'), 700), 400);
@@ -202,7 +202,7 @@ document.addEventListener('click', e => { const h = e.target.closest('[data-act]
 const KEYCOPY = [['First key!', '1 of 3'], ['Second key!', '2 of 3'], ['And the third!', '3 of 3']];
 async function keyMoment() {
   const n = S.keys;
-  $('kCoins').innerHTML = coins(n, 30);
+  $('kCoins').innerHTML = coins(n, 36);
   $('kIcons').innerHTML = GOLDKEY.repeat(3 - n); // keys still to collect
   $('kTitle').textContent = KEYCOPY[n - 1][0]; $('kSub').textContent = KEYCOPY[n - 1][1];
   show('key', 'fade');
@@ -215,7 +215,7 @@ async function keyMoment() {
 /* ---------- 7 · shake → break → 8 · free → 9 · gift ---------- */
 async function breakFree() {
   const ch = $('shakeChar'), c = $('count');
-  $('bCoins').innerHTML = coins(3, 30);
+  $('bCoins').innerHTML = coins(3, 36);
   show('break', 'fade'); await wait(300);
   const steps = [['3…', 'shakeS', 523, [40], .25], ['2…', 'shakeM', 659, [60, 40, 60], .4], ['1…', 'shakeL', 784, [90, 30, 90, 30, 90], .55]];
   for (const [t, cls, f, vib, vol] of steps) {

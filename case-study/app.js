@@ -198,10 +198,10 @@ sm.innerHTML = Array.from({ length: 14 }, (_, i) => { const a = i / 14 * Math.PI
   Array.from({ length: 8 }, (_, i) => { const a = i / 8 * Math.PI * 2 + .3, d = 140 + Math.random() * 80;
   return `<i class="spark" style="--x:${Math.cos(a) * d}px;--y:${Math.sin(a) * d}px;--dl:${.05 + Math.random() * .15}s"></i>`; }).join('');
 let run = 0;
-function reveal() { introDone = true; const k = anchors.length ? pick() : 'hero'; if (k !== pose) setPose(k, 'fade'); tk.classList.add('on');  $('copy').classList.add('in'); $('scrollHint').classList.add('in'); }
+function reveal() { introDone = true; lockScroll(false); const k = anchors.length ? pick() : 'hero'; if (k !== pose) setPose(k, 'fade'); tk.classList.add('on');  $('copy').classList.add('in'); $('scrollHint').classList.add('in'); }
 function pick() { const ty = scrollY + innerHeight * .5; let i = 0; while (i < anchors.length - 1 && anchors[i + 1].y < ty) i++; return anchors[i].key; }
 async function play() {
-  const id = ++run; introDone = false; tk.classList.remove('on');
+  const id = ++run; introDone = false; tk.classList.remove('on'); lockScroll(true);
   const coin = $('coin'), wrap = $('coinWrap');
   $('copy').classList.remove('in'); $('scrollHint').classList.remove('in'); sm.classList.remove('go');
   wrap.style.transition = 'none'; wrap.style.opacity = 1; wrap.style.transform = 'none'; wrap.style.filter = 'none';
@@ -217,7 +217,11 @@ async function play() {
 }
 $('replay').addEventListener('click', () => { scrollTo({ top: 0 }); play(); });
 // scrolling before the intro ends skips it
-addEventListener('scroll', () => { if (!introDone && scrollY > 60) { run++; $('coinWrap').style.opacity = 0; reveal(); } }, { passive: true });
+// no scrolling until the coin has turned into Koinz
+const lockKeys = e => { if (!introDone && ['ArrowDown','ArrowUp','PageDown','PageUp','Space',' ','End','Home'].includes(e.key)) e.preventDefault(); };
+const lockWheel = e => { if (!introDone) e.preventDefault(); };
+function lockScroll(on) { document.documentElement.style.overflow = on ? 'hidden' : ''; document.body.style.overflow = on ? 'hidden' : ''; if (on) scrollTo(0, 0); }
+addEventListener('wheel', lockWheel, { passive: false }); addEventListener('touchmove', lockWheel, { passive: false }); addEventListener('keydown', lockKeys);
 // eyes follow the pointer on desktop
 addEventListener('pointermove', e => {
   const r = tkc.getBoundingClientRect(); if (!r.width) return;

@@ -329,15 +329,20 @@ $('restart').addEventListener('click', () => location.reload());
     SHEETS.forEach(s => closeSheet(s, true)); document.querySelectorAll('.scr').forEach(s => s.classList.remove('on', 'enter', 'fade')); cur = null; opened = false; $('loader').classList.remove('go');
   }
   const SEQ = {
-    discover: async () => { show('lock', null); await step(900); dropNotif(); await step(1800); await tap($('notif')); $('notif').click(); await step(3600); await tap($('seeMission')); closePopup(); show('details'); await step(1800); },
-    start: async () => { show('home', null); openPopup(); await step(1400); await tap($('seeMission')); closePopup(); show('details'); await step(2000); await tap($('details').querySelector('[data-act=letsGo]')); ACT.letsGo(); await step(4600); await tap($('mIcon')); openProgress(); await step(1800); },
-    track: async () => { S.started = true; show('home', null); onHome(); await step(600); await tap($('mIcon')); openProgress(); await step(1500);
-      for (let k = 0; k < 2; k++) { await tap($('pOrder')); ACT.order(); await step(6800); await tap($('mIcon')); openProgress(); await step(1500); } },
-    win: async () => { S.started = true; S.keys = 2; show('home', null); onHome(); await step(400); openProgress(); await step(1200); await tap($('pOrder')); ACT.order(); await step(13500); await tap($('gift').querySelector('[data-act=claim]')); await step(1500); }
+    // 01 Discover: notification → opens Home → the caged K peeks in and out of the corner
+    discover: async () => { show('lock', null); await step(900); dropNotif(); await step(1800); await tap($('notif'));
+      show('home', 'fade'); onHome(); await step(500); startPeek(); await step(9000); stopPeek(); },
+    // 02 Start: the popup → See the mission → Let's go (the mission starts)
+    start: async () => { show('home', null); onHome(); openPopup(); await step(2200); await tap($('seeMission')); closePopup(); show('details'); await step(2200);
+      await tap($('details').querySelector('[data-act=letsGo]')); S.started = true; closeSheet('details'); await step(600); show('home', 'fade'); toast('Mission started'); await step(1600); },
+    // 03 Track: the floating bar slides in on Home, then shrinks next to the wallet
+    track: async () => { S.started = true; S.keys = 1; show('home', null); onHome(); $('mIcon').classList.remove('on'); await step(700); await floatBar(); await step(4200); await step(1500); },
+    // 04 Win: the 3 keys open the 3 locks, the cage shakes and breaks, Koinz wins
+    win: async () => { S.started = true; S.keys = 3; await breakFree(); await step(2600); }
   };
   async function loop() { const g = ++gen; while (playing && g === gen) { reset(); try { await SEQ[demo](); } catch (e) { if (e !== 'stop') console.error(e); return; } } }
   addEventListener('message', e => { if (e.data === 'play' && !playing) { playing = true; loop(); } if (e.data === 'pause') { playing = false; gen++; } });
   reset(); // first frame of each demo, shown still until the K arrives
-  ({ discover: () => show('lock', null), start: () => { show('home', null); $('popup').classList.add('on'); }, track: () => { S.started = true; show('home', null); openProgress(); }, win: () => { S.keys = 2; S.started = true; show('home', null); openProgress(); } })[demo]?.();
+  ({ discover: () => show('lock', null), start: () => { show('home', null); $('popup').classList.add('on'); }, track: () => { S.started = true; S.keys = 1; show('home', null); onHome(); }, win: () => { show('break', null); $('bCoins').innerHTML = coins(0, 36); $('bKeys').innerHTML = GOLDKEY.repeat(3); makeCage($('shakeChar'), 236, 0); } })[demo]?.();
   function keyMomentStatic() { $('kCoins').innerHTML = coins(0, 36); $('kIcons').innerHTML = GOLDKEY; }
 })();

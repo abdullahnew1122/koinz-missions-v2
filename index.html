@@ -232,6 +232,20 @@ svg{display:block}
 #confetti{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:35}
 .toast{position:absolute;left:50%;bottom:118px;transform:translate(-50%,10px);background:var(--ink);color:#fff;font-weight:500;font-size:14px;padding:10px 16px;border-radius:12px;opacity:0;transition:.25s;z-index:45;pointer-events:none;white-space:nowrap}
 .toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* small phones: everything reachable by scrolling */
+.sheet .panel{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+#details .panel{height:auto}
+.dbody{flex:1 0 auto;overflow:visible;min-height:0}
+.pbody{flex:1 0 auto}
+.mom .col{overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:40px}
+.scroll,.sheet .panel,.mom .col{touch-action:pan-y}
+@media (max-height:760px){
+  #detChar,#keyChar,#shakeChar,#freeChar,#jumpChar{zoom:.78}
+  .sheet .panel{max-height:calc(100% - 30px)}
+  .dbody h1{font-size:21px;margin-top:8px}
+  .steps{margin-top:12px;gap:10px;padding:12px}
+}
 </style>
 </head>
 <body>

@@ -2,254 +2,382 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<meta name="theme-color" content="#000000">
-<title>Koinz · Free Koinz mission — prototype v2</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111111">
+<title>Koinz · Free Koinz — prototype v2</title>
 <link rel="preconnect" href="https://api.fontshare.com">
 <link href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700,900&display=swap" rel="stylesheet">
 <style>
-:root{--o:#FF9000;--o6:#CC7300;--o5:#FFF4E6;--p:#470C79;--ink:#212121;--g6:#757575;--g4:#BDBDBD}
+/* Koinz Design System tokens */
+:root{
+  --o:#FF9000;--o6:#CC7300;--o50:#FFF4E6;--o100:#FFE9CC;--peach:#FFF3E6;
+  --p:#470C79;--p4:#8B3FD9;
+  --ink:#212121;--g7:#616161;--g6:#757575;--g5:#9E9E9E;--g3:#E0E0E0;--g2:#EEEEEE;--g1:#F5F5F5;
+  --green:#1B9A59;--green50:#E8F7EF;--gold1:#FDD46A;--gold2:#E09830;
+}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;background:#111;font-family:Satoshi,system-ui,sans-serif;color:var(--ink);overflow:hidden}
-button{font:inherit;border:0;background:none;padding:0;cursor:pointer;color:inherit}
-#stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
-#app{position:relative;width:375px;height:812px;overflow:hidden;border-radius:44px;background:#fff;transform-origin:center;box-shadow:0 30px 80px rgba(0,0,0,.5)}
-@media (max-width:500px){#app{border-radius:0;box-shadow:none}}
-.scr{position:absolute;inset:0;display:none;overflow:hidden}
-.scr.on{display:block}
-.scr.in{animation:fadeIn .35s ease}
-@keyframes fadeIn{from{opacity:0}to{opacity:1}}
-.bgimg{position:absolute;left:0;top:0;width:375px;height:812px;object-fit:cover;user-select:none;-webkit-user-drag:none;pointer-events:none}
-.hot{position:absolute;cursor:pointer;border-radius:30px}
-.hot:active{background:rgba(0,0,0,.06)}
-/* status bar */
-.sb{position:absolute;top:0;left:0;right:0;height:46px;display:flex;justify-content:space-between;align-items:center;padding:4px 26px 0 34px;color:#fff;font-weight:700;font-size:16px;z-index:5}
-/* character */
+html,body{margin:0;height:100%;background:#151515;font-family:Satoshi,system-ui,sans-serif;color:var(--ink);overflow:hidden}
+button{font-family:inherit;cursor:pointer;border:0;background:none;color:inherit;padding:0}
+svg{display:block}
+
+/* device frame: phone on web, full screen on mobile (same as v1) */
+.stage{position:fixed;inset:0;display:grid;place-items:center}
+.device{position:relative;height:min(900px,calc(100dvh - 40px));aspect-ratio:400/860;border-radius:56px;padding:11px;background:#0d0d0d;box-shadow:0 0 0 2px #2a2a2a,0 30px 80px rgba(0,0,0,.6)}
+#app{position:relative;width:100%;height:100%;border-radius:45px;overflow:hidden;background:#fff;isolation:isolate}
+.ctrl{position:fixed;left:16px;bottom:16px;display:flex;gap:8px;z-index:50}
+.ctrl button{font:700 13px Satoshi;color:#fff;background:#2a2a2a;border-radius:999px;padding:8px 14px}
+@media (max-width:600px),(hover:none){
+  .stage{display:block}.device{height:100dvh;width:100vw;aspect-ratio:auto;border-radius:0;padding:0;box-shadow:none;background:#000}
+  #app{border-radius:0}.ctrl{display:none}
+}
+
+/* screens */
+.scr{position:absolute;inset:0;display:none;flex-direction:column;overflow:hidden;background:#fff}
+.scr.on{display:flex}
+.enter{animation:enter .35s cubic-bezier(.2,0,0,1)}
+@keyframes enter{from{opacity:0;transform:translateY(14px)}}
+.fade{animation:fade .35s ease}
+@keyframes fade{from{opacity:0}}
+.sb{display:flex;justify-content:space-between;align-items:center;padding:15px 26px 8px 32px;flex:none;font-weight:700;font-size:16px;position:relative;z-index:3}
+.scroll{flex:1;overflow:auto;scrollbar-width:none}.scroll::-webkit-scrollbar{display:none}
+.homebar{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:134px;height:5px;border-radius:3px;background:#000;z-index:9}
+
+/* DS buttons: pill r40, Large 48, Satoshi Medium */
+.btn{display:flex;align-items:center;justify-content:center;width:100%;height:48px;border-radius:40px;background:var(--o);color:#fff;font-weight:500;font-size:16px}
+.btn.lt{background:var(--o50);color:var(--o6)}
+.btn:active{transform:scale(.98)}
+.link{color:var(--o);font-weight:500;font-size:14px}
+.chip{display:inline-flex;align-items:center;gap:4px;border-radius:20px;padding:3px 9px;font-size:12px;font-weight:700}
+.chip.o{background:var(--o50);color:var(--o6)}
+.chip.v{background:var(--o50);color:var(--ink);font-weight:700;padding:5px 12px;font-size:13px}
+
+/* character + live face */
 .ch{position:absolute;background-size:100% 100%;background-repeat:no-repeat}
-.ch .face{position:absolute;left:0;top:0;transform-origin:0 0;overflow:visible}
-.ch .face svg{display:block;overflow:visible}
+.ch.rel{position:relative;flex:none}
+.ch .face{position:absolute;left:0;top:0;transform-origin:0 0}
+.ch .face svg{overflow:visible}
 .ch .eye{transform-box:fill-box;transform-origin:center;transition:transform .45s cubic-bezier(.3,1.4,.5,1)}
 .ch .eye.blink{animation:blink .18s ease}
 @keyframes blink{50%{transform:scaleY(.08)}}
 .ch .mouth{transform-box:fill-box;transform-origin:center top}
-.ch.talk .mouth{animation:talk .22s ease-in-out infinite alternate}
+.ch.talk .mouth{animation:talk .2s ease-in-out infinite alternate}
 @keyframes talk{to{transform:scaleY(.45)}}
 .idle{animation:idle 3.2s ease-in-out infinite}
 @keyframes idle{50%{transform:translateY(-6px)}}
-/* lock */
-#lock{background:#000}
-#lock .wall{position:absolute;inset:0;background:url(assets/wallpaper.jpg) center/cover}
-#lock .date{position:absolute;top:96px;width:100%;text-align:center;color:#fff;font-weight:500;font-size:20px;text-shadow:0 1px 8px rgba(0,0,0,.2)}
-#lock .clock{position:absolute;top:118px;width:100%;text-align:center;color:#fff;font-weight:700;font-size:92px;letter-spacing:-2px;line-height:1.1;text-shadow:0 2px 14px rgba(0,0,0,.15)}
-#lock .hint{position:absolute;bottom:120px;width:100%;text-align:center;color:#fff;font-size:15px;font-weight:500;opacity:.9;animation:pulse 1.6s ease-in-out infinite}
-@keyframes pulse{50%{opacity:.45}}
-#lock .homebar,.homebar{position:absolute;bottom:8px;left:50%;width:134px;height:5px;margin-left:-67px;border-radius:3px;background:#fff}
-#notif{position:absolute;left:12px;right:12px;top:-140px;padding:14px 14px 14px 12px;border-radius:24px;background:rgba(250,246,242,.78);backdrop-filter:blur(30px) saturate(1.6);-webkit-backdrop-filter:blur(30px) saturate(1.6);display:flex;gap:11px;cursor:pointer;transition:top .65s cubic-bezier(.2,1.3,.4,1);box-shadow:0 10px 30px rgba(0,0,0,.18);z-index:6}
-#notif.show{top:236px}
-#notif .ic{width:38px;height:38px;border-radius:10px;background:var(--o);flex:none;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:900;font-size:22px}
-#notif .t1{display:flex;justify-content:space-between;font-size:13px;color:#555;font-weight:500}
-#notif .t2{font-weight:700;font-size:15px;margin:1px 0}
-#notif .t3{font-size:14px;line-height:1.3;color:#222}
-/* loader */
-#loader{background:var(--o)}
-#loader img{position:absolute;left:50%;top:44%;width:190px;transform:translate(-50%,-50%) scale(.85);opacity:0;transition:all .6s cubic-bezier(.2,1.3,.4,1)}
-#loader.go img{opacity:1;transform:translate(-50%,-50%)}
-#loader .dots{position:absolute;top:56%;width:100%;display:flex;justify-content:center;gap:10px}
-#loader .dots i{width:10px;height:10px;border-radius:50%;background:#fff;animation:dot 1s ease-in-out infinite}
-#loader .dots i:nth-child(1){background:var(--p)}
-#loader .dots i:nth-child(2){animation-delay:.15s}
-#loader .dots i:nth-child(3){animation-delay:.3s;background:#FFD399}
+
+/* 1 · lock */
+#lock{background:#000 url(assets/wallpaper.jpg) center/cover;color:#fff;align-items:center}
+#lock .sb{width:100%}
+.island{position:absolute;top:11px;left:50%;transform:translateX(-50%);width:120px;height:35px;border-radius:20px;background:#000;z-index:4}
+.lk-date{font-weight:500;font-size:20px;margin-top:34px}
+.lk-clock{font-weight:700;font-size:90px;line-height:1;letter-spacing:-3px}
+.notif{width:calc(100% - 20px);margin-top:auto;margin-bottom:150px;display:flex;gap:12px;padding:14px;border-radius:24px;background:rgba(250,246,242,.8);backdrop-filter:blur(30px) saturate(1.6);-webkit-backdrop-filter:blur(30px) saturate(1.6);color:#000;text-align:left;cursor:pointer;opacity:0;transform:translateY(-40px) scale(.96);pointer-events:none;transition:opacity .35s,transform .6s cubic-bezier(.2,1.35,.4,1);box-shadow:0 10px 30px rgba(0,0,0,.15)}
+.notif.show{opacity:1;transform:none;pointer-events:auto}
+.notif .ic{width:40px;height:40px;border-radius:10px;background:var(--o) url(assets/k.jpg) center/cover;flex:none}
+.notif .h{display:flex;justify-content:space-between;font-size:13px;color:rgba(0,0,0,.55);font-weight:500}
+.notif b{display:block;font-size:15px;margin:1px 0}
+.notif p{margin:0;font-size:14px;line-height:1.35}
+.hint{position:absolute;bottom:110px;font-weight:500;font-size:14px;opacity:.9;animation:pulse 1.6s infinite}
+@keyframes pulse{50%{opacity:.4}}
+#lock .homebar{background:#fff}
+
+/* 2 · loader (DS colors) */
+#loader{background:var(--o);align-items:center;justify-content:center}
+#loader img{width:48%;max-width:210px;opacity:0;transform:scale(.85);transition:all .6s cubic-bezier(.2,1.3,.4,1)}
+#loader.go img{opacity:1;transform:none}
+.dots{display:flex;gap:10px;margin-top:28px}
+.dots i{width:10px;height:10px;border-radius:50%;background:#fff;animation:dot 1s ease-in-out infinite}
+.dots i:nth-child(1){background:var(--p)}.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s;background:var(--o100)}
 @keyframes dot{40%{transform:translateY(-12px)}}
-/* home */
-#peek{position:absolute;left:0;top:588px;width:127px;height:159px;overflow:hidden;z-index:3;cursor:pointer}
-#peek .hold{position:absolute;left:0;top:0;width:127px;height:159px;transform:translate(-120px,70px) rotate(-18deg);transition:transform .7s cubic-bezier(.3,1.35,.5,1)}
+
+/* 3 · home */
+#home{background:var(--g1)}
+.hhead{background:var(--peach);flex:none;padding-bottom:12px;position:relative}
+.hrow{display:flex;justify-content:space-between;align-items:center;padding:6px 16px 10px;position:relative}
+.loc small{display:block;font-size:12px;color:var(--g7)}
+.loc b{display:flex;align-items:center;gap:6px;font-size:15px;font-weight:500}
+.wallet{display:flex;align-items:center;gap:6px;background:#fff;border-radius:24px;padding:5px 12px 5px 5px;font-size:15px;font-weight:500;box-shadow:0 1px 4px rgba(0,0,0,.05)}
+.wallet .coin{width:30px;height:30px;border-radius:50%;background:var(--o100);display:grid;place-items:center}
+.search{display:flex;align-items:center;gap:8px;margin:0 16px;height:44px;border-radius:24px;background:#fff;border:1px solid var(--g2);padding:0 6px 0 14px;color:var(--g5);font-size:14px}
+.search .tg{margin-left:auto;display:flex;gap:2px;background:var(--g1);border-radius:20px;padding:3px}
+.search .tg i{font-style:normal;font-size:11px;padding:4px 8px;border-radius:16px;color:var(--g6)}
+.search .tg i.on{background:#fff}
+.banner{display:flex;justify-content:space-between;align-items:center;padding:16px 16px 6px}
+.banner b{display:block;font-size:17px;font-weight:700}
+.banner span{font-size:15px}.banner em{font-style:normal;color:var(--o);font-weight:700}
+.banner .on{display:inline-block;margin-top:12px;background:var(--o);color:#fff;font-size:12px;font-weight:500;padding:4px 12px;border-radius:20px}
+.pager{display:flex;justify-content:center;gap:4px}.pager i{width:6px;height:6px;border-radius:3px;background:#fff}.pager i.on{width:6px;background:var(--ink)}
+.sec{display:flex;justify-content:space-between;align-items:center;padding:16px 16px 10px}
+.sec b{font-size:16px;font-weight:500}.sec span{font-size:14px;display:flex;gap:6px;align-items:center}
+.rc{margin:0 16px 18px}
+.rc .img{position:relative;height:150px;border-radius:14px;background:center/cover}
+.rc .tags{position:absolute;left:8px;top:8px;display:flex;flex-direction:column;gap:5px;align-items:flex-start}
+.rc .tags span{font-size:11px;font-weight:500;border-radius:12px;padding:3px 8px 3px 6px;display:flex;gap:4px;align-items:center}
+.rc .t1{background:var(--green50);color:var(--green)}.rc .t2{background:#FFF8E1;color:#B07A00}
+.rc .fav{position:absolute;right:8px;bottom:8px;width:30px;height:30px;border-radius:50%;background:#4E7D45;display:grid;place-items:center;color:#fff;font-size:13px}
+.rc .nm{display:flex;justify-content:space-between;margin-top:8px;font-weight:500;font-size:15px}
+.rc .mt{font-size:12px;color:var(--g6);margin-top:2px}
+.nav{display:flex;flex:none;background:#fff;border-top:1px solid var(--g2);padding:8px 0 26px;position:relative;z-index:4}
+.nav div{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:var(--g5)}
+.nav .act{color:var(--o)}
+#peek{position:absolute;left:0;bottom:66px;width:127px;height:159px;overflow:hidden;z-index:3;cursor:pointer}
+#peek .hold{position:absolute;inset:0;transform:translate(-125px,70px) rotate(-20deg);transition:transform .7s cubic-bezier(.3,1.35,.5,1)}
 #peek.out .hold{transform:none}
 #peek.hide{display:none}
-#mIcon{position:absolute;left:218px;top:52px;width:40px;height:50px;z-index:4;cursor:pointer;display:none}
-#mIcon.on{display:block;animation:pop .5s cubic-bezier(.3,1.6,.5,1)}
-#mIcon .badge{position:absolute;right:-6px;top:-4px;background:var(--o);color:#fff;font-size:10px;font-weight:700;border-radius:10px;padding:1px 5px;border:1.5px solid #fff}
-@keyframes pop{0%{transform:scale(.2)}100%{transform:scale(1)}}
-#tip{position:absolute;left:150px;top:104px;background:#1E1E1E;color:#fff;font-size:11px;font-weight:500;padding:6px 10px;border-radius:8px;z-index:4;display:none;white-space:nowrap}
-#tip:before{content:"";position:absolute;left:84px;top:-5px;border:5px solid transparent;border-top:0;border-bottom-color:#1E1E1E}
-#tip.on{display:block;animation:fadeIn .3s}
-/* floating bar */
-#bar{position:absolute;left:16px;top:-80px;width:343px;height:58px;background:#fff;border-radius:30px;box-shadow:0 12px 30px rgba(0,0,0,.16);display:flex;align-items:center;padding:0 12px 0 10px;gap:10px;z-index:7;cursor:pointer;transition:top .6s cubic-bezier(.2,1.35,.4,1),transform .55s cubic-bezier(.6,0,.4,1),opacity .55s}
-#bar.show{top:50px}
-#bar.shrink{transform:translate(95px,4px) scale(.12);opacity:0}
-#bar .av{width:26px;height:46px;flex:none;position:relative}
-#bar .tx{flex:none;width:104px}
-#bar .t1{font-weight:700;font-size:15px}
-#bar .t2{font-size:12px;color:var(--g6)}
-#bar .track{flex:1;display:flex;align-items:center;position:relative;height:24px}
-#bar .track .ln{position:absolute;left:10px;right:10px;top:11px;height:3px;border-radius:2px;background:#E5E5E5}
-#bar .track .lf{position:absolute;left:10px;top:11px;height:3px;border-radius:2px;background:var(--o);transition:width .8s ease .3s}
-#bar .track .ds{position:relative;display:flex;justify-content:space-between;width:100%;align-items:center}
-#bar .dt{width:10px;height:10px;border-radius:50%;background:#D9D9D9;display:flex;align-items:center;justify-content:center;transition:all .4s}
+#mIcon{position:absolute;right:122px;top:4px;width:36px;height:50px;cursor:pointer;display:none;z-index:4}
+#mIcon.on{display:block;animation:pop .55s cubic-bezier(.3,1.6,.5,1)}
+#mIcon .badge{position:absolute;right:-8px;top:-2px;background:var(--o);color:#fff;font-size:10px;font-weight:700;border-radius:10px;padding:1px 5px;border:1.5px solid #fff}
+@keyframes pop{from{transform:scale(.2)}}
+#tip{position:absolute;right:56px;top:58px;background:#1E1E1E;color:#fff;font-size:11px;font-weight:500;padding:6px 10px;border-radius:8px;z-index:6;display:none;white-space:nowrap}
+#tip:before{content:"";position:absolute;right:76px;top:-5px;border:5px solid transparent;border-top:0;border-bottom-color:#1E1E1E}
+#tip.on{display:block;animation:fade .3s}
+
+/* floating mission bar (Figma 6049:2953) */
+#bar{position:absolute;left:12px;right:12px;top:-90px;height:64px;background:#fff;border-radius:34px;box-shadow:0 12px 30px rgba(0,0,0,.16);display:flex;align-items:center;padding:0 12px 0 10px;gap:10px;z-index:12;cursor:pointer;transition:top .6s cubic-bezier(.2,1.35,.4,1),transform .55s cubic-bezier(.6,0,.4,1),opacity .55s}
+#bar.show{top:52px}
+#bar.shrink{transform:translate(28%,-8px) scale(.1);opacity:0}
+#bar .av{width:28px;height:50px;flex:none;position:relative}
+#bar .t1{font-weight:700;font-size:15px}#bar .t2{font-size:12px;color:var(--g6)}
+#bar .track{flex:1;position:relative;height:24px;display:flex;align-items:center;margin-left:4px}
+#bar .ln{position:absolute;left:10px;right:10px;top:11px;height:3px;border-radius:2px;background:var(--g3)}
+#bar .lf{position:absolute;left:10px;top:11px;height:3px;border-radius:2px;background:var(--o);width:0;transition:width .8s ease .3s}
+#bar .ds{position:relative;display:flex;justify-content:space-between;width:100%;align-items:center}
+#bar .dt{width:10px;height:10px;border-radius:50%;background:#D9D9D9;display:grid;place-items:center;transition:all .4s}
 #bar .dt.got{width:20px;height:20px;background:var(--o)}
 #bar .dt.got:after{content:"";width:8px;height:4px;border-left:2px solid #fff;border-bottom:2px solid #fff;transform:rotate(-45deg) translate(1px,-1px)}
-#bar .gift{width:20px;height:20px;flex:none}
-#bar .x{width:26px;height:26px;border-radius:50%;background:#F2F2F2;flex:none;display:flex;align-items:center;justify-content:center}
-/* popup */
-#popup{position:absolute;inset:0;z-index:8;display:none}
-#popup.on{display:block}
-#popup .dim{position:absolute;inset:0;background:rgba(0,0,0,.45);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);animation:fadeIn .35s}
-#popup .bub{position:absolute;left:66px;top:170px;width:243px;height:76px;background:#fff;border-radius:20px;text-align:center;padding-top:12px;animation:popIn .5s cubic-bezier(.3,1.5,.5,1) .15s both}
-#popup .bub b{display:block;font-size:20px;font-weight:700}
-#popup .bub span{font-size:13px;color:var(--g6)}
-#popup .bub:after{content:"";position:absolute;left:131px;bottom:-11px;border:9px solid transparent;border-bottom:0;border-top:12px solid #fff}
-#popup .chw{animation:popIn .55s cubic-bezier(.3,1.4,.5,1) both}
-#popup .btn{position:absolute;left:78px;top:560px;width:220px;height:48px;animation:popIn .5s cubic-bezier(.3,1.5,.5,1) .25s both}
-#popup .later{position:absolute;left:120px;top:614px;width:135px;height:38px;color:#fff;font-size:15px;font-weight:500;animation:fadeIn .4s .35s both}
+#bar .x{width:28px;height:28px;border-radius:50%;background:var(--g1);flex:none;display:grid;place-items:center}
+
+/* popup (blurred home behind) */
+#popup{position:absolute;inset:0;z-index:20;display:none;flex-direction:column;align-items:center;justify-content:center;background:rgba(0,0,0,.45);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+#popup.on{display:flex;animation:fade .35s}
+.bub{position:relative;background:#fff;border-radius:20px;padding:12px 22px 14px;text-align:center;animation:popIn .5s cubic-bezier(.3,1.5,.5,1) .15s both;z-index:2}
+.bub b{display:block;font-size:21px;font-weight:700}.bub span{font-size:14px;color:var(--g6)}
+.bub:after{content:"";position:absolute;left:50%;bottom:-11px;margin-left:-9px;border:9px solid transparent;border-bottom:0;border-top:12px solid #fff}
+#popChar{margin-top:-4px;animation:popIn .55s cubic-bezier(.3,1.4,.5,1) both}
+#popup .btn{width:220px;margin-top:4px;animation:popIn .5s cubic-bezier(.3,1.5,.5,1) .25s both;box-shadow:0 6px 16px rgba(255,144,0,.35)}
+#popup .later{color:#fff;font-size:15px;font-weight:500;padding:14px 30px;animation:fade .4s .35s both}
 @keyframes popIn{from{opacity:0;transform:scale(.6) translateY(30px)}}
-.btn{background:var(--o);color:#fff;border-radius:40px;font-weight:500;font-size:16px;box-shadow:0 6px 16px rgba(255,144,0,.35)}
-.btn:active{transform:scale(.97)}
-/* overlay moments (keys, countdown, free, gift) */
-.mom{background:#fff}
-.mom .blurhome{position:absolute;inset:-30px;background:url(assets/home.png) 30px 30px/375px 812px no-repeat;filter:blur(26px);transform:scale(1.04)}
-.mom .veil{position:absolute;inset:0;background:rgba(255,255,255,.55)}
-.mom .grad{position:absolute;left:0;top:0;width:100%;height:232px;background:linear-gradient(#FCE3DC,rgba(252,227,220,0));opacity:.6}
+
+/* 4 · details + 5 · progress */
+.mhdr{display:flex;align-items:center;gap:12px;padding:6px 16px 12px}
+.mhdr .x{width:36px;height:36px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.mhdr b{display:block;font-size:15px;font-weight:700}.mhdr span{font-size:12px;color:var(--g6)}
+#details{background:linear-gradient(#FCE6E2 0,#fff 300px)}
+.dbody{flex:1;display:flex;flex-direction:column;padding:0 16px 34px;overflow:auto;scrollbar-width:none}
+.dbody h1{font-size:24px;font-weight:700;margin:14px 0 6px}
+.dbody p{margin:0;color:var(--g6);font-size:14px;line-height:1.5}
+.steps{background:#FAFAFA;border-radius:16px;padding:16px 14px;margin-top:18px;display:flex;flex-direction:column;gap:16px}
+.step{display:flex;gap:12px;align-items:flex-start}
+.step .ic{width:36px;height:36px;border-radius:50%;background:var(--o50);display:grid;place-items:center;flex:none}
+.step b{display:block;font-size:14px;font-weight:700}.step span{font-size:12px;color:var(--g6)}
+.grow{flex:1;min-height:16px}
+#progress{background:linear-gradient(#FCE6E2 0,var(--g1) 260px)}
+.pcard{background:#fff;border-radius:20px;margin:0 16px;height:270px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:14px;position:relative}
+.coins{display:flex;gap:8px;justify-content:center}
+.pbody{flex:1;display:flex;flex-direction:column;padding:16px 16px 34px}
+.pbody h2{font-size:24px;font-weight:700;margin:10px 0 6px;line-height:1.25}
+.pbody p{margin:0;color:var(--g6);font-size:14px;line-height:1.5}
+.pbody .link{margin-top:14px;align-self:flex-start}
+
+/* 6–9 · moments over a blurred home */
+.mom{align-items:center}
+.mom .bh{position:absolute;inset:-40px;background:var(--g1);filter:blur(22px);z-index:0}
+.mom .bh .hhead{height:250px}
+.mom .veil{position:absolute;inset:0;background:rgba(255,255,255,.62);z-index:0}
+.mom .grad{position:absolute;left:0;right:0;top:0;height:240px;background:linear-gradient(#FCE3DC,rgba(252,227,220,0));opacity:.6;z-index:0}
 .mom.purple .grad{background:linear-gradient(#ECE0FF,rgba(236,224,255,0))}
-.mom h2{position:absolute;width:100%;text-align:center;margin:0;font-size:26px;font-weight:700}
-.mom p{position:absolute;width:100%;text-align:center;margin:0;font-size:13px;color:var(--g6)}
-.krow{position:absolute;left:121px;top:470px;width:132px;height:36px}
-.kicons{position:absolute;top:528px;height:42px;overflow:hidden}
-.kicons img{height:42px}
-#count{top:548px;font-size:60px;font-weight:900;color:var(--o);letter-spacing:-1px}
-.shakeS{animation:shk .12s linear infinite}
-.shakeM{animation:shk2 .08s linear infinite}
-.shakeL{animation:shk3 .05s linear infinite}
+.mom .sb{width:100%}
+.mom .col{position:relative;z-index:2;flex:1;display:flex;flex-direction:column;align-items:center;width:100%}
+.mom h2{margin:0;font-size:26px;font-weight:700;text-align:center}
+.mom p{margin:6px 0 0;font-size:13px;color:var(--g6);text-align:center}
+.kicons{display:flex;gap:10px;height:42px;margin:20px 0 34px}
+#count{font-size:62px;font-weight:900;color:var(--o);letter-spacing:-1px;margin-top:24px}
+.shakeS{animation:shk .12s linear infinite}.shakeM{animation:shk2 .08s linear infinite}.shakeL{animation:shk3 .05s linear infinite}
 @keyframes shk{25%{transform:translate(-2px,0) rotate(-1deg)}75%{transform:translate(2px,0) rotate(1deg)}}
 @keyframes shk2{25%{transform:translate(-5px,1px) rotate(-2.5deg)}75%{transform:translate(5px,-1px) rotate(2.5deg)}}
 @keyframes shk3{25%{transform:translate(-9px,2px) rotate(-4deg)}75%{transform:translate(9px,-2px) rotate(4deg)}}
-#flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:20}
-#flash.go{animation:flash .6s ease}
-@keyframes flash{15%{opacity:1}100%{opacity:0}}
-.shard{position:absolute;width:8px;height:44px;border-radius:4px;background:linear-gradient(#8B3FD9,#470C79);z-index:15;pointer-events:none}
 .bounceIn{animation:bIn .8s cubic-bezier(.2,1.6,.4,1)}
 @keyframes bIn{from{transform:scale(.3) translateY(80px);opacity:0}}
-#confetti{position:absolute;inset:0;pointer-events:none;z-index:12}
-.giftcard{position:absolute;left:16px;top:270px;width:343px;height:340px;animation:popIn .6s cubic-bezier(.3,1.4,.5,1) .2s both;filter:drop-shadow(0 10px 24px rgba(0,0,0,.1))}
-.giftcard img{width:343px;height:340px}
-/* toast */
-#toast{position:absolute;left:50%;bottom:110px;transform:translate(-50%,20px);background:#212121;color:#fff;font-size:13px;font-weight:500;padding:10px 16px;border-radius:20px;opacity:0;transition:all .3s;z-index:30;white-space:nowrap;pointer-events:none}
-#toast.show{opacity:1;transform:translate(-50%,0)}
-#restart{position:fixed;right:14px;bottom:14px;color:#fff;opacity:.55;font-size:13px;font-weight:500;padding:8px 12px;border:1px solid rgba(255,255,255,.3);border-radius:20px;z-index:50}
-@media (max-width:500px){#restart{display:none}}
+#flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:40}
+#flash.go{animation:flash .6s ease}
+@keyframes flash{15%{opacity:1}}
+.shard{position:absolute;width:8px;height:44px;border-radius:4px;background:linear-gradient(#8B3FD9,#470C79);z-index:30;pointer-events:none}
+.gcard{background:#fff;border-radius:20px;width:calc(100% - 32px);padding:22px 20px 16px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.08);margin-top:-6px;animation:popIn .6s cubic-bezier(.3,1.4,.5,1) .2s both}
+.gcard .av{width:64px;height:64px;border-radius:50%;margin:0 auto 12px;background:center/cover;border:3px solid var(--o)}
+.gcard h3{margin:0 0 10px;font-size:19px;font-weight:700}
+.gcard .w{font-size:12px;color:var(--g6);margin:10px 0 14px}
+.gcard .link{display:block;padding:12px 0 2px}
+#confetti{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:35}
+.toast{position:absolute;left:50%;bottom:118px;transform:translate(-50%,10px);background:var(--ink);color:#fff;font-weight:500;font-size:14px;padding:10px 16px;border-radius:12px;opacity:0;transition:.25s;z-index:45;pointer-events:none;white-space:nowrap}
+.toast.show{opacity:1;transform:translate(-50%,0)}
 </style>
 </head>
 <body>
-<div id="stage"><div id="app">
+<div class="stage"><div class="device"><div id="app">
+<div class="island"></div>
 
-<!-- 1 · lock screen -->
+<!-- 1 · Lock screen -->
 <section class="scr on" id="lock">
-  <div class="wall"></div>
-  <div class="sb"><span class="clk">9:41</span><span>●●● ◔ ▭</span></div>
-  <div class="date" id="ldate"></div>
-  <div class="clock clk" id="lclock">9:41</div>
-  <div id="notif">
-    <div class="ic">K</div>
-    <div style="flex:1">
-      <div class="t1"><span>Koinz</span><span>now</span></div>
-      <div class="t2">Koinz is in trouble!</div>
-      <div class="t3">Help me get out of the cage… complete just 3 missions before the week ends.</div>
+  <div class="sb"><span class="clk">9:41</span><span class="sbi" data-c="#fff"></span></div>
+  <div class="lk-date" id="ldate"></div>
+  <div class="lk-clock clk">9:41</div>
+  <div class="notif" id="notif">
+    <div class="ic"></div>
+    <div style="flex:1;min-width:0">
+      <div class="h"><span>Koinz</span><span>now</span></div>
+      <b>Koinz is in trouble!</b>
+      <p>Help me get out of the cage… complete just 3 missions before the week ends.</p>
     </div>
   </div>
   <div class="hint" id="hint">Tap anywhere to start</div>
   <div class="homebar"></div>
 </section>
 
-<!-- 2 · loader -->
+<!-- 2 · Loader -->
 <section class="scr" id="loader">
   <img src="assets/koinz-wordmark.png" alt="Koinz">
   <div class="dots"><i></i><i></i><i></i></div>
 </section>
 
-<!-- 3 · home -->
+<!-- 3 · Home -->
 <section class="scr" id="home">
-  <img class="bgimg" src="assets/home.png" alt="">
-  <div id="mIcon"><div class="ch" id="iconChar"></div><span class="badge" id="iconBadge">0/3</span></div>
-  <div id="tip">Your mission lives here</div>
+  <div class="hhead" id="hhead">
+    <div class="sb"><span class="clk">9:41</span><span class="sbi" data-c="#212121"></span></div>
+    <div class="hrow">
+      <div class="loc"><small>Pickup from</small><b><svg width="18" height="18" viewBox="0 0 24 24"><path d="M12 2a7.5 7.5 0 0 0-7.5 7.5C4.5 15 12 22 12 22s7.5-7 7.5-12.5A7.5 7.5 0 0 0 12 2z" fill="#FF9000"/><circle cx="12" cy="9.5" r="3" fill="#fff"/></svg>Al Manial Al sharki <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#212121" stroke-width="2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></b></div>
+      <div id="mIcon"><div class="ch" id="iconChar"></div><span class="badge" id="iconBadge">0/3</span></div>
+      <div class="wallet"><span class="coin"><svg width="18" height="18" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5" fill="#FF9000"/><path d="M9 7v10M9 12l5-5M10.5 11l4 6" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg></span><span class="sar">⃁</span>400</div>
+    </div>
+    <div class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#9E9E9E" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5" stroke-linecap="round"/></svg>Search food, resturant<span class="tg"><i>Map</i><i class="on">▦</i></span></div>
+    <div class="banner">
+      <div><b>Self Pickup</b><span>up to <em>20%</em> off</span><br><span class="on">Order Now</span></div>
+      <svg width="110" height="96" viewBox="0 0 110 96"><g opacity=".35" stroke="#FF9000" stroke-width="3"><path d="M5 70 55 92 105 70M20 40l35 20 35-20"/></g><path d="M38 30h40l6 52H32z" fill="#FF9000"/><path d="M38 30l8-12h40l-8 12z" fill="#FFB24D"/><path d="M78 30l8-12 6 56-8 8z" fill="#E07B00"/><path d="M52 46v22M52 57l9-10M55 55l7 13" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>
+    </div>
+    <div class="pager"><i class="on"></i><i></i><i></i></div>
+  </div>
+  <div class="scroll" id="hscroll">
+    <div class="sec"><b>Recommended for you</b><span>See all <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#212121" stroke-width="2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg></span></div>
+    <div class="rc"><div class="img" style="background-image:url(assets/kabsa.jpg)"><div class="tags"><span class="t1">✓ 30% Discount: K30</span><span class="t2">◎ 10% off gold member</span></div><span class="fav">⁒</span></div><div class="nm"><span>Restaurant Name</span><span>★ 4.2</span></div><div class="mt">10 min • 16.4K followers</div></div>
+    <div class="rc"><div class="img" style="background-image:url(assets/allvegan-light.jpg)"><div class="tags"><span class="t1">✓ 30% Discount: K30</span><span class="t2">◎ 10% off gold member</span></div><span class="fav">⁒</span></div><div class="nm"><span>Restaurant Name</span><span>★ 4.5</span></div><div class="mt">15 min • 9.8K followers</div></div>
+    <div class="rc"><div class="img" style="background-image:url(assets/tazaj.jpg)"><div class="tags"><span class="t1">✓ 30% Discount: K30</span></div><span class="fav">⁒</span></div><div class="nm"><span>Restaurant Name</span><span>★ 4.7</span></div><div class="mt">20 min • 21K followers</div></div>
+  </div>
   <div id="peek"><div class="hold"><div class="ch" id="peekChar"></div></div></div>
+  <div id="tip">Your mission lives here</div>
+  <nav class="nav">
+    <div class="act"><svg width="24" height="24" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#FF9000"/><path d="M10 7v10M10 12l4.5-5M11.5 11l3.5 6" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>Home</div>
+    <div><svg width="24" height="24" viewBox="0 0 24 24" fill="#9E9E9E"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z" opacity=".9"/></svg>Map</div>
+    <div><svg width="24" height="24" viewBox="0 0 24 24" fill="#9E9E9E"><rect x="3" y="8" width="18" height="5" rx="1.5"/><rect x="5" y="13" width="14" height="8" rx="1.5"/></svg>Gifts</div>
+    <div><svg width="24" height="24" viewBox="0 0 24 24" fill="#9E9E9E"><rect x="3" y="5" width="18" height="15" rx="4"/><path d="m10 10 5 2.5-5 2.5z" fill="#fff"/></svg>Reels</div>
+    <div><svg width="24" height="24" viewBox="0 0 24 24" fill="#9E9E9E"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z"/></svg>Account</div>
+  </nav>
   <div id="bar">
     <div class="av"><div class="ch" id="barChar"></div></div>
-    <div class="tx"><div class="t1">Free Koinz</div><div class="t2" id="barSub">1/3 keys · 2d left</div></div>
+    <div><div class="t1">Free Koinz</div><div class="t2" id="barSub">1/3 keys · 2d left</div></div>
     <div class="track"><div class="ln"></div><div class="lf" id="barFill"></div><div class="ds" id="barDots"></div></div>
-    <svg class="gift" viewBox="0 0 24 24" fill="none"><rect x="3" y="8" width="18" height="5" rx="1.5" fill="#FF9000"/><rect x="4.5" y="13" width="15" height="8" rx="1.5" fill="#FF9000"/><rect x="11" y="8" width="2" height="13" fill="#fff"/><path d="M12 8C10 4 6 4 6.5 6.5S12 8 12 8Zm0 0c2-4 6-4 5.5-1.5S12 8 12 8Z" stroke="#FF9000" stroke-width="1.8" stroke-linejoin="round"/></svg>
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><rect x="3" y="8" width="18" height="5" rx="1.5" fill="#FF9000"/><rect x="4.5" y="13" width="15" height="8" rx="1.5" fill="#FF9000"/><rect x="11" y="8" width="2" height="13" fill="#fff"/><path d="M12 8C10 4 6 4 6.5 6.5S12 8 12 8Zm0 0c2-4 6-4 5.5-1.5S12 8 12 8Z" stroke="#FF9000" stroke-width="1.8" stroke-linejoin="round"/></svg>
     <button class="x" id="barX" aria-label="Close"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M1 1l8 8M9 1L1 9" stroke="#757575" stroke-width="1.6" stroke-linecap="round"/></svg></button>
   </div>
   <div id="popup">
-    <div class="dim"></div>
     <div class="bub"><b>I've been kidnapped!</b><span>Help me get out of the cage</span></div>
-    <div class="ch chw" id="popChar"></div>
+    <div class="ch rel" id="popChar"></div>
     <button class="btn" id="seeMission">See the mission</button>
     <button class="later" id="later">Later</button>
   </div>
+  <div class="homebar"></div>
 </section>
 
-<!-- 4 · mission details -->
+<!-- 4 · Mission details -->
 <section class="scr" id="details">
-  <img class="bgimg" src="assets/details.png" alt="">
-  <div class="ch idle" id="detChar"></div>
-  <div class="hot" data-act="closeDetails" style="left:12px;top:52px;width:46px;height:46px"></div>
-  <div class="hot" data-act="letsGo" style="left:16px;top:724px;width:343px;height:48px"></div>
-</section>
-
-<!-- 5 · progress -->
-<section class="scr" id="progress">
-  <img class="bgimg" id="pImg" src="assets/p0.png" alt="">
-  <div class="ch" id="progChar"></div>
-  <div class="hot" data-act="home" style="left:12px;top:52px;width:46px;height:46px"></div>
-  <div class="hot" data-act="details" id="pDet" style="left:10px;top:552px;width:120px;height:38px"></div>
-  <div class="hot" data-act="order" id="pOrder" style="left:16px;top:664px;width:343px;height:48px"></div>
-  <div class="hot" data-act="map" id="pMap" style="left:16px;top:724px;width:343px;height:48px"></div>
-</section>
-
-<!-- 6 · key collected (blurred home behind) -->
-<section class="scr mom" id="key">
-  <div class="blurhome"></div><div class="veil"></div><div class="grad"></div>
-  <div class="sb" style="color:#1C1C1E"><span class="clk">9:41</span><span>●●● ◔ ▭</span></div>
-  <div class="ch" id="keyChar"></div>
-  <img class="krow" id="kRow" src="assets/keys1.png" alt="">
-  <div class="kicons" id="kIcons"><img src="assets/keyicons.png" alt=""></div>
-  <h2 id="kTitle" style="top:604px">First key!</h2>
-  <p id="kSub" style="top:644px">1 of 3</p>
-</section>
-
-<!-- 7 · countdown + break -->
-<section class="scr mom purple" id="break">
-  <div class="blurhome"></div><div class="veil"></div><div class="grad"></div>
-  <div class="sb" style="color:#1C1C1E"><span class="clk">9:41</span><span>●●● ◔ ▭</span></div>
-  <div class="ch" id="shakeChar"></div>
-  <img class="krow" src="assets/keys3.png" alt="">
-  <h2 id="count">3…</h2>
-  <p style="top:640px">Koinz is breaking free</p>
-</section>
-
-<!-- 8 · free -->
-<section class="scr mom" id="free">
-  <div class="blurhome"></div><div class="veil"></div><div class="grad"></div>
-  <div class="sb" style="color:#1C1C1E"><span class="clk">9:41</span><span>●●● ◔ ▭</span></div>
-  <div class="ch bounceIn" id="freeChar"></div>
-  <h2 style="top:520px;font-size:32px">Koinz is free!</h2>
-  <p style="top:568px;font-size:15px">Thanks for setting me free!</p>
-</section>
-
-<!-- 9 · gift -->
-<section class="scr mom" id="gift">
-  <div class="blurhome"></div><div class="veil"></div><div class="grad"></div>
-  <div class="sb" style="color:#1C1C1E"><span class="clk">9:41</span><span>●●● ◔ ▭</span></div>
-  <div class="ch idle" id="jumpChar"></div>
-  <div class="giftcard"><img src="assets/gift.png" alt="Congrats! You won a gift">
-    <div class="hot" data-act="claim" style="left:20px;top:238px;width:303px;height:48px"></div>
-    <div class="hot" data-act="backHome" style="left:110px;top:290px;width:123px;height:34px"></div>
+  <div class="sb"><span class="clk">9:41</span><span class="sbi" data-c="#212121"></span></div>
+  <div class="mhdr"><button class="x" data-act="closeDetails" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" stroke="#212121" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button><div><b>Mission of the week</b><span>7 days left</span></div></div>
+  <div class="dbody">
+    <div style="display:flex;justify-content:center"><div class="ch rel idle" id="detChar"></div></div>
+    <h1>Free Koinz from the cage</h1>
+    <p>Koinz got kidnapped and locked in a cage with 3 locks. Order from 3 different cafés this week, and each order opens a lock.</p>
+    <div class="steps">
+      <div class="step"><div class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FF9000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/></svg></div><div><b>Order from a café you haven’t tried</b><span>Any café that’s new to you on Koinz</span></div></div>
+      <div class="step"><div class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="#FF9000"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0" stroke="#FF9000" stroke-width="2.2" fill="none"/></svg></div><div><b>Every order gives you a key</b><span>Each key opens one of the three locks</span></div></div>
+      <div class="step"><div class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="#FF9000"><rect x="3" y="8" width="18" height="5" rx="1.5"/><rect x="4.5" y="13" width="15" height="8" rx="1.5"/></svg></div><div><b>The third one frees Koinz</b><span>and you get your gift right away</span><div style="margin-top:6px"><span class="chip v"><span class="sar">⃁</span> 100 voucher</span></div></div></div>
+    </div>
+    <div class="grow"></div>
+    <button class="btn" data-act="letsGo">Let's go</button>
   </div>
 </section>
 
-<canvas id="confetti" width="750" height="1624" style="width:375px;height:812px"></canvas>
+<!-- 5 · Progress -->
+<section class="scr" id="progress">
+  <div class="sb"><span class="clk">9:41</span><span class="sbi" data-c="#212121"></span></div>
+  <div class="mhdr"><button class="x" data-act="home" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" stroke="#212121" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button><div><b>Mission of the week</b><span id="pDays">7 days left</span></div></div>
+  <div class="pcard"><div class="ch rel" id="progChar"></div><div class="coins" id="pCoins" style="margin-top:8px"></div></div>
+  <div class="pbody">
+    <div><span class="chip o" id="pChip">0 of 3 keys</span></div>
+    <h2 id="pTitle">3 locks between you and Koinz</h2>
+    <p id="pBody">Order from a café you haven't tried to get your first key.</p>
+    <div id="pVch" style="margin-top:10px;display:none"><span class="chip v"><span class="sar">⃁</span> 100 voucher</span></div>
+    <button class="link" data-act="details">Mission details</button>
+    <div class="grow"></div>
+    <button class="btn" data-act="order" id="pOrder">Order from a new café</button>
+  </div>
+</section>
+
+<!-- 6 · Key collected -->
+<section class="scr mom" id="key">
+  <div class="bh"></div><div class="veil"></div><div class="grad"></div>
+  <div class="sb"><span class="clk">9:41</span><span class="sbi" data-c="#212121"></span></div>
+  <div class="col">
+    <div class="ch rel" id="keyChar" style="margin-top:56px"></div>
+    <div class="coins" id="kCoins" style="margin-top:-6px"></div>
+    <div class="kicons" id="kIcons"></div>
+    <h2 id="kTitle">First key!</h2>
+    <p id="kSub">1 of 3</p>
+  </div>
+</section>
+
+<!-- 7 · Shake → break -->
+<section class="scr mom purple" id="break">
+  <div class="bh"></div><div class="veil"></div><div class="grad"></div>
+  <div class="sb"><span class="clk">9:41</span><span class="sbi" data-c="#212121"></span></div>
+  <div class="col">
+    <div class="ch rel" id="shakeChar" style="margin-top:50px"></div>
+    <div class="coins" id="bCoins" style="margin-top:-18px"></div>
+    <h2 id="count">3…</h2>
+    <p>Koinz is breaking free</p>
+  </div>
+</section>
+
+<!-- 8 · Free -->
+<section class="scr mom" id="free">
+  <div class="bh"></div><div class="veil"></div><div class="grad"></div>
+  <div class="sb"><span class="clk">9:41</span><span class="sbi" data-c="#212121"></span></div>
+  <div class="col">
+    <div class="ch rel" id="freeChar" style="margin-top:70px"></div>
+    <h2 style="font-size:32px;margin-top:10px">Koinz is free!</h2>
+    <p style="font-size:15px">Thanks for setting me free!</p>
+  </div>
+</section>
+
+<!-- 9 · Gift -->
+<section class="scr mom" id="gift">
+  <div class="bh"></div><div class="veil"></div><div class="grad"></div>
+  <div class="sb"><span class="clk">9:41</span><span class="sbi" data-c="#212121"></span></div>
+  <div class="col">
+    <div class="ch rel idle" id="jumpChar"></div>
+    <div class="gcard">
+      <div class="av" style="background-image:url(assets/kudu.jpg)"></div>
+      <h3>Congrats! You won a gift</h3>
+      <span class="chip v"><span class="sar">⃁</span> 100 voucher</span>
+      <div class="w">Waiting for you in Gifts</div>
+      <button class="btn" data-act="claim">Claim your gift</button>
+      <button class="link" data-act="backHome">Back to home</button>
+    </div>
+  </div>
+</section>
+
+<canvas id="confetti"></canvas>
 <div id="flash"></div>
-<div id="toast"></div>
-</div></div>
-<button id="restart">↺ Restart</button>
+<div class="toast" id="toast"></div>
+</div></div></div>
+<div class="ctrl"><button id="restart">↺ Restart</button></div>
 
 <script src="faces.js"></script>
 <script src="app.js"></script>

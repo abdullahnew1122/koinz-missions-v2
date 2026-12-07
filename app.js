@@ -46,16 +46,32 @@ function talk(el, ms = 900) { el.classList.add('talk'); setTimeout(() => el.clas
 setInterval(() => live.forEach(el => { if (el.offsetParent && Math.random() < .55) blink(el); }), 1700);
 setInterval(() => live.forEach(el => { if (!el.offsetParent) return; const r = Math.random(); look(el, r < .33 ? -2.5 : r < .66 ? 2.5 : 0, Math.random() < .3 ? 1.5 : 0); }), 2300);
 
+
+/* one cage with 4 stacked lock states, aligned to the same face → switching only opens the lock (no flicker) */
+['cage0', 'cage1', 'cage2', 'cage3'].forEach(k => { const i = new Image(); i.src = CHARS[k].img; });
+function makeCage(el, w, state = 0) {
+  makeChar(el, 'cage0', w);
+  el.style.backgroundImage = 'none';
+  const s = w / CHARS.cage0.pw, tx0 = CHARS.cage0.rt[0][2], ty0 = CHARS.cage0.rt[1][2];
+  const layers = [0, 1, 2, 3].map(i => { const c = CHARS['cage' + i]; return `<div class="cl" style="left:${(tx0 - c.rt[0][2]) * s}px;top:${(ty0 - c.rt[1][2]) * s}px;width:${c.pw * s}px;height:${c.ph * s}px;background-image:url(${c.img});opacity:${i === state ? 1 : 0}"></div>`; }).join('');
+  el.insertAdjacentHTML('afterbegin', layers);
+  return el;
+}
+function setCage(el, state) { // the next state fades in on top, then the old one is hidden
+  const ls = el.querySelectorAll('.cl'); ls[state].style.opacity = 1;
+  setTimeout(() => ls.forEach((l, i) => { if (i !== state) l.style.opacity = 0; }), 200);
+}
+
 makeChar($('popChar'), 'wave', 180);
 makeChar($('peekChar'), 'wave', 110, 0, 0);
 $('peekChar').style.transform = 'translate(-24px,3px) rotate(10deg)'; $('peekChar').style.transformOrigin = '0 0';
-makeChar($('detChar'), 'sad', 130);
-makeChar($('keyChar'), 'cage0', 236);
+makeCage($('detChar'), 158);
+makeCage($('keyChar'), 236);
 makeChar($('shakeChar'), 'shake', 287);
 makeChar($('freeChar'), 'free', 280);
 makeChar($('jumpChar'), 'jump', 176);
-makeChar($('iconChar'), 'sad', 27, 4, 0);
-makeChar($('barChar'), 'sad', 28, 0, 0);
+makeCage($('iconChar'), 31); $('iconChar').style.left = '2px';
+makeCage($('barChar'), 31); $('barChar').style.left = '-2px';
 
 /* ---------- sound + haptics (synthesized) ---------- */
 let AC = null;
@@ -184,7 +200,7 @@ const COPY = [
   ['You’ve got all three keys!', 'Hold on… Koinz is breaking free.', '3 days left']];
 function openProgress() {
   const n = Math.min(S.keys, 3), c = COPY[n];
-  makeChar($('progChar'), 'cage0', 107);
+  makeCage($('progChar'), 107);
   $('pCoins').innerHTML = coins(0, 36) ; $('pKeys').innerHTML = GOLDKEY.repeat(n).replace(/height="42"/g, 'height="26"');
   $('pChip').textContent = `${n} of 3 keys`; $('pTitle').textContent = c[0]; $('pBody').textContent = c[1]; $('pDays').textContent = c[2];
   $('pOrder').style.display = n === 3 ? 'none' : 'flex';
@@ -231,7 +247,7 @@ async function keyMoment() {
 async function breakFree() {
   // all 3 keys collected → the cage still has 3 closed locks → each key opens one lock → the open cage shakes hard → Koinz breaks out
   const ch = $('shakeChar');
-  makeChar(ch, 'cage0', 236);
+  makeCage(ch, 236, 0);
   $('bCoins').innerHTML = coins(0, 36);
   $('bKeys').innerHTML = GOLDKEY.repeat(3);
   $('bTitle').textContent = 'Unlocking the cage…'; $('bSub').textContent = '3 keys, 3 locks';
@@ -244,7 +260,7 @@ async function breakFree() {
     await keys[i].animate([{ transform: 'none' }, { transform: `translate(${dx}px,${dy}px) rotate(-20deg) scale(.7)` }], { duration: 520, easing: 'cubic-bezier(.5,0,.3,1)', fill: 'forwards' }).finished;
     keys[i].style.opacity = 0;
     locks[i].outerHTML = coin(true, 36); const opened = $('bCoins').children[i]; opened.classList.add('bounceIn');
-    makeChar(ch, 'cage' + (i + 1), 236 * CHARS['cage' + (i + 1)].pw / CHARS.cage0.pw); // the lock on the cage opens
+    setCage(ch, i + 1); // same cage, only this lock opens
     SFX.key(); buzz([25, 30, 40]); talk(ch, 400);
     await wait(380);
     if (i < 2) locks[i + 1] = $('bCoins').children[i + 1];

@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#05010A">
+<title>Koinz · Missions & Rewards — Case Study</title>
+<link rel="preconnect" href="https://api.fontshare.com">
+<link href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700,900&display=swap" rel="stylesheet">
+<style>
+:root{--o:#FF9000;--p:#470C79;--ink:#212121}
+*{box-sizing:border-box;margin:0}
+html,body{background:#05010A;color:#fff;font-family:Satoshi,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+body{overflow-x:hidden}
+
+/* ---------- 01 · intro ---------- */
+.intro{position:relative;height:100vh;height:100svh;min-height:560px;overflow:hidden;
+  background:radial-gradient(ellipse 62% 58% at 50% 46%,#5A119A 0%,#470C79 30%,#1C0533 68%,#05010A 100%)}
+.label{position:absolute;top:32px;left:clamp(20px,8vw,120px);font-size:13px;letter-spacing:.02em;color:rgba(255,255,255,.6);z-index:5}
+.label b{color:#fff;font-weight:700}
+
+/* floating background coins (depth = blur) */
+.bgc{position:absolute;width:var(--s);aspect-ratio:1;background:url(assets/coin.svg) center/contain no-repeat;opacity:.55;filter:blur(var(--b));
+  animation:float var(--d) ease-in-out infinite alternate, spinSlow calc(var(--d)*2.2) linear infinite;will-change:transform}
+@keyframes float{to{translate:0 -26px}}
+@keyframes spinSlow{to{rotate:360deg}}
+
+/* hero stage */
+.stage{position:absolute;left:50%;top:46%;width:min(42vmin,360px);aspect-ratio:1;translate:-50% -50%;z-index:3}
+.glow{position:absolute;inset:-40%;border-radius:50%;background:radial-gradient(circle,rgba(255,144,0,.32),rgba(255,144,0,0) 62%);animation:breathe 3s ease-in-out infinite}
+@keyframes breathe{50%{transform:scale(1.08);opacity:.8}}
+.coin3d{position:absolute;inset:0;perspective:900px}
+.coin{position:absolute;inset:0;transform-style:preserve-3d;filter:drop-shadow(0 30px 40px rgba(0,0,0,.45))}
+.coin i{position:absolute;inset:0;background:url(assets/coin.svg) center/contain no-repeat;backface-visibility:hidden}
+.coin i.back{transform:rotateY(180deg)}
+.coin i.edge{inset:0 calc(50% - 7px);background:linear-gradient(90deg,#C37E10,#FDC749 40%,#FFDE9C 50%,#FDC749 60%,#C37E10);border-radius:8px;transform:rotateY(90deg);backface-visibility:visible}
+.coin.spin{animation:spin var(--t,1.2s) linear infinite}
+@keyframes spin{to{transform:rotateY(360deg)}}
+
+/* smoke puff */
+.smoke{position:absolute;inset:-30%;pointer-events:none}
+.smoke span{position:absolute;left:50%;top:50%;width:var(--s);aspect-ratio:1;border-radius:50%;
+  background:radial-gradient(circle at 40% 35%,#fff,rgba(255,255,255,.85) 45%,rgba(236,224,255,.0) 72%);
+  translate:-50% -50%;opacity:0;filter:blur(2px)}
+.smoke.go span{animation:puff 1.25s cubic-bezier(.2,.8,.3,1) forwards;animation-delay:var(--dl)}
+@keyframes puff{0%{opacity:0;transform:translate(0,0) scale(.2)}25%{opacity:1}100%{opacity:0;transform:translate(var(--x),var(--y)) scale(1.6)}}
+.spark{position:absolute;left:50%;top:50%;width:10px;height:10px;background:#FDD46A;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);opacity:0}
+.smoke.go .spark{animation:spark .9s ease-out forwards;animation-delay:var(--dl)}
+@keyframes spark{0%{opacity:0;transform:translate(0,0) scale(.4)}30%{opacity:1}100%{opacity:0;transform:translate(var(--x),var(--y)) scale(1.2) rotate(90deg)}}
+
+/* the K */
+.k{position:absolute;left:50%;top:50%;width:140%;aspect-ratio:1;translate:-50% -52%;background:url(assets/k-hero.png) center/contain no-repeat;
+  opacity:0;transform:scale(.3) translateY(60px);transition:none}
+.k.in{opacity:1;transform:none;transition:transform .9s cubic-bezier(.2,1.6,.4,1),opacity .25s}
+.k.idle{animation:bob 3.2s ease-in-out infinite}
+@keyframes bob{50%{translate:-50% calc(-52% - 10px)}}
+.k .face{position:absolute;left:0;top:0;transform-origin:0 0}
+.k .face svg{overflow:visible;display:block}
+.k .eye{transform-box:fill-box;transform-origin:center;transition:transform .35s cubic-bezier(.3,1.4,.5,1)}
+.k .eye.blink{animation:blink .18s ease}
+@keyframes blink{50%{transform:scaleY(.08)}}
+.k .mouth{transform-box:fill-box;transform-origin:center top}
+.k.talk .mouth{animation:talk .2s ease-in-out infinite alternate}
+@keyframes talk{to{transform:scaleY(.45)}}
+
+/* copy */
+.copy{position:absolute;left:0;right:0;bottom:clamp(70px,12vh,120px);text-align:center;z-index:4;padding:0 20px;opacity:0;transform:translateY(14px);transition:all .7s ease .2s}
+.copy.in{opacity:1;transform:none}
+.copy small{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.12em;color:#FFBC66;background:rgba(255,144,0,.12);border:1px solid rgba(255,188,102,.25);padding:6px 12px;border-radius:20px}
+.copy h1{font-size:clamp(30px,5vw,56px);font-weight:900;letter-spacing:-.02em;margin-top:14px;line-height:1.05}
+.copy p{margin-top:10px;color:rgba(255,255,255,.7);font-size:clamp(14px,1.6vw,17px)}
+.scroll{position:absolute;left:50%;bottom:22px;translate:-50% 0;font-size:12px;color:rgba(255,255,255,.55);display:flex;flex-direction:column;align-items:center;gap:6px;z-index:4;opacity:0;transition:opacity .6s ease .6s}
+.scroll.in{opacity:1}
+.scroll i{width:22px;height:34px;border:2px solid rgba(255,255,255,.4);border-radius:12px;position:relative}
+.scroll i:after{content:"";position:absolute;left:50%;top:6px;width:4px;height:8px;margin-left:-2px;border-radius:2px;background:#fff;animation:wheel 1.6s ease-in-out infinite}
+@keyframes wheel{60%{transform:translateY(10px);opacity:0}}
+.replay{position:absolute;right:clamp(20px,8vw,120px);top:26px;z-index:5;font:500 13px Satoshi;color:rgba(255,255,255,.7);background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);border-radius:20px;padding:6px 12px;cursor:pointer}
+
+/* placeholder for the next sections */
+.next{min-height:70vh;background:#FFF8EF;color:var(--ink);display:grid;place-items:center;text-align:center;padding:40px}
+.next p{color:#757575;margin-top:8px}
+
+@media (max-width:600px){.label{top:20px;font-size:12px;right:110px}.replay{top:14px}}
+@media (prefers-reduced-motion:reduce){.bgc,.glow,.k.idle{animation:none}}
+</style>
+</head>
+<body>
+
+<section class="intro" id="intro">
+  <div class="label"><b>Koinz</b> · Missions &amp; Rewards · Case Study</div>
+  <button class="replay" id="replay">↺ Replay</button>
+
+  <div class="bgc" style="--s:9vmin;left:11%;top:15%;--b:5px;--d:5s"></div>
+  <div class="bgc" style="--s:7vmin;left:84%;top:12%;--b:4px;--d:6s"></div>
+  <div class="bgc" style="--s:12vmin;left:72%;top:58%;--b:8px;--d:7s"></div>
+  <div class="bgc" style="--s:5vmin;left:18%;top:56%;--b:3px;--d:4.5s"></div>
+  <div class="bgc" style="--s:4vmin;left:54%;top:8%;--b:2px;--d:5.5s"></div>
+  <div class="bgc" style="--s:6vmin;left:5%;top:78%;--b:6px;--d:6.5s"></div>
+
+  <div class="stage">
+    <div class="glow"></div>
+    <div class="coin3d" id="coinWrap"><div class="coin" id="coin"><i class="front"></i><i class="edge"></i><i class="back"></i></div></div>
+    <div class="smoke" id="smoke"></div>
+    <div class="k" id="k"></div>
+  </div>
+
+  <div class="copy" id="copy">
+    <small>CASE STUDY · SENIOR PRODUCT DESIGN</small>
+    <h1>Koinz got kidnapped.</h1>
+    <p>One character, three keys, and a mission to set him free.</p>
+  </div>
+  <div class="scroll" id="scrollHint"><i></i>Scroll</div>
+</section>
+
+<section class="next"><div><h2>Section 02 comes next…</h2><p>What if the Koinz logo became a character?</p></div></section>
+
+<script>
+const $ = id => document.getElementById(id);
+const wait = ms => new Promise(r => setTimeout(r, ms));
+
+/* face (exported from the Figma face rig, aligned on the K) */
+const FACE = { pw: 506, rt: [[0.9919, -0.1271, 150.86], [0.1271, 0.9919, 36.46]],
+  svg: `<svg width="267" height="208" viewBox="0 0 267 208" fill="none" xmlns="http://www.w3.org/2000/svg"><defs><clipPath id="m1"><path d="M111.117 135.368C111.117 132.611 113.351 130.377 116.107 130.377H150.573C153.329 130.377 155.564 132.611 155.564 135.368C155.564 145.703 147.185 154.082 136.849 154.082H129.831C119.496 154.082 111.117 145.703 111.117 135.368Z"/></clipPath></defs><g><g class="eye"><ellipse cx="87.4119" cy="87.412" rx="23.7049" ry="25.9273" fill="#3A2314"/><ellipse cx="87.412" cy="87.412" rx="19.2603" ry="20.7418" fill="#120A06"/><circle cx="96.3014" cy="76.3003" r="7.40779" fill="white"/><circle cx="77.041" cy="98.5237" r="2.96312" fill="white"/></g><g class="eye"><ellipse cx="179.269" cy="87.4119" rx="23.7049" ry="25.9273" fill="#3A2314"/><ellipse cx="179.269" cy="87.4119" rx="19.2603" ry="20.7418" fill="#120A06"/><circle cx="188.158" cy="76.3003" r="7.40779" fill="white"/><circle cx="168.898" cy="98.5236" r="2.96312" fill="white"/></g><g class="mouth"><g clip-path="url(#m1)"><path d="M111.117 135.368C111.117 132.611 113.351 130.377 116.107 130.377H150.573C153.329 130.377 155.564 132.611 155.564 135.368C155.564 145.703 147.185 154.082 136.849 154.082H129.831C119.496 154.082 111.117 145.703 111.117 135.368Z" fill="#4A1A0C"/><ellipse cx="133.34" cy="152.601" rx="11.8525" ry="8.88935" fill="#F0716A"/></g></g></g></svg>` };
+function placeFace() {
+  const k = $('k'), w = k.offsetWidth, s = w / FACE.pw, [[a, b, tx], [c, d, ty]] = FACE.rt;
+  k.innerHTML = `<div class="face" style="transform:matrix(${a * s},${c * s},${b * s},${d * s},${tx * s},${ty * s})">${FACE.svg}</div>`;
+}
+placeFace(); addEventListener('resize', placeFace);
+const eyes = () => $('k').querySelectorAll('.eye');
+function blink() { eyes().forEach(e => { e.classList.remove('blink'); void e.getBBox(); e.classList.add('blink'); }); }
+function look(dx, dy) { eyes().forEach(e => e.style.transform = `translate(${dx}px,${dy}px)`); }
+function talk(ms) { $('k').classList.add('talk'); setTimeout(() => $('k').classList.remove('talk'), ms); }
+let alive = false;
+setInterval(() => { if (alive && Math.random() < .6) blink(); }, 1800);
+// eyes follow the pointer, wander on their own otherwise
+let lastMove = 0;
+addEventListener('pointermove', e => {
+  if (!alive) return; lastMove = Date.now();
+  const r = $('k').getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height * .35;
+  const dx = Math.max(-1, Math.min(1, (e.clientX - cx) / 300)), dy = Math.max(-1, Math.min(1, (e.clientY - cy) / 300));
+  look(dx * 6, dy * 4);
+});
+setInterval(() => { if (alive && Date.now() - lastMove > 2500) { const r = Math.random(); look(r < .33 ? -5 : r < .66 ? 5 : 0, Math.random() < .3 ? 3 : 0); } }, 2200);
+
+/* smoke particles */
+const sm = $('smoke');
+sm.innerHTML = Array.from({ length: 14 }, (_, i) => { const a = i / 14 * Math.PI * 2, d = 50 + Math.random() * 90, s = 30 + Math.random() * 35;
+  return `<span style="--s:${s}%;--x:${Math.cos(a) * d}px;--y:${Math.sin(a) * d - 20}px;--dl:${Math.random() * .12}s"></span>`; }).join('') +
+  Array.from({ length: 8 }, (_, i) => { const a = i / 8 * Math.PI * 2 + .3, d = 140 + Math.random() * 80;
+  return `<i class="spark" style="--x:${Math.cos(a) * d}px;--y:${Math.sin(a) * d}px;--dl:${.05 + Math.random() * .15}s"></i>`; }).join('');
+
+/* the intro: coin spins → spins faster → puff → Koinz appears */
+let run = 0;
+async function play() {
+  const id = ++run; alive = false;
+  const coin = $('coin'), wrap = $('coinWrap'), k = $('k');
+  k.className = 'k'; $('copy').classList.remove('in'); $('scrollHint').classList.remove('in'); sm.classList.remove('go');
+  wrap.style.transition = 'none'; wrap.style.opacity = 1; wrap.style.transform = 'none'; wrap.style.filter = 'none';
+  coin.classList.add('spin');
+  for (const [t, ms] of [[1.6, 900], [0.9, 600], [0.5, 500], [0.28, 450], [0.16, 420], [0.1, 380]]) {
+    coin.style.setProperty('--t', t + 's'); if (t < .3) wrap.style.filter = `blur(${(0.3 - t) * 10}px)`;
+    await wait(ms); if (id !== run) return;
+  }
+  // puff of smoke hides the coin
+  sm.classList.add('go');
+  wrap.style.transition = 'transform .25s ease-in, opacity .25s'; wrap.style.transform = 'scale(.4)'; wrap.style.opacity = 0;
+  await wait(260); if (id !== run) return;
+  coin.classList.remove('spin');
+  k.classList.add('in'); alive = true; talk(900);
+  await wait(500); $('copy').classList.add('in'); $('scrollHint').classList.add('in');
+  await wait(500); if (id !== run) return; k.classList.add('idle'); blink();
+}
+$('replay').addEventListener('click', play);
+addEventListener('load', () => setTimeout(play, 300));
+</script>
+</body>
+</html>

@@ -124,12 +124,30 @@ function layout() {
 }
 function drawTrack() {
   const svg = $('track'); svg.setAttribute('height', docH); svg.style.height = docH + 'px'; svg.setAttribute('width', document.documentElement.clientWidth);
-  const P = anchors.filter((a, i) => !a.pin || i === anchors.findIndex(b => b.pin)).map(a => [a.x, a.y]);
-  if (P.length < 2) return;
-  let d = `M ${P[0][0]} ${P[0][1]}`;
-  for (let i = 0; i < P.length - 1; i++) { const p0 = P[i - 1] || P[i], p1 = P[i], p2 = P[i + 1], p3 = P[i + 2] || p2;
-    d += ` C ${p1[0] + (p2[0] - p0[0]) / 6} ${p1[1] + (p2[1] - p0[1]) / 6} ${p2[0] - (p3[0] - p1[0]) / 6} ${p2[1] - (p3[1] - p1[1]) / 6} ${p2[0]} ${p2[1]}`; }
-  $('trackPath').setAttribute('d', d);
+  // the pinned section keeps its first and last stop, joined by a straight line down the centre
+  const pins = anchors.filter(a => a.pin), A = anchors.filter(a => !a.pin || a === pins[0] || a === pins[pins.length - 1]);
+  if (A.length < 2) return;
+  let d = `M ${A[0].x} ${A[0].y}`;
+  for (let i = 0; i < A.length - 1; i++) {
+    const p1 = A[i], p2 = A[i + 1], p0 = A[i - 1] || p1, p3 = A[i + 2] || p2, dy = p2.y - p1.y;
+    if (p1.pin && p2.pin) { d += ` L ${p2.x} ${p2.y}`; continue; }
+    // pinned stops leave and arrive vertically, so the curve meets the straight centre line smoothly
+    const c1 = p1.pin ? [p1.x, p1.y + dy / 3] : [p1.x + (p2.x - p0.x) / 6, p1.y + (p2.y - p0.y) / 6];
+    const c2 = p2.pin ? [p2.x, p2.y - dy / 3] : [p2.x - (p3.x - p1.x) / 6, p2.y - (p3.y - p1.y) / 6];
+    d += ` C ${c1[0]} ${c1[1]} ${c2[0]} ${c2[1]} ${p2.x} ${p2.y}`;
+  }
+  const path = $('trackPath'); path.setAttribute('d', d);
+  // sample the path (y -> x) so the K always walks exactly on the line
+  LUT = []; const L = path.getTotalLength();
+  for (let s = 0; s <= L; s += 6) { const q = path.getPointAtLength(s); LUT.push([q.y, q.x]); }
+}
+let LUT = [];
+function xOnPath(y) {
+  if (LUT.length < 2) return null;
+  let lo = 0, hi = LUT.length - 1;
+  if (y <= LUT[0][0]) return LUT[0][1]; if (y >= LUT[hi][0]) return LUT[hi][1];
+  while (hi - lo > 1) { const m = (lo + hi) >> 1; if (LUT[m][0] < y) lo = m; else hi = m; }
+  const [y0, x0] = LUT[lo], [y1, x1] = LUT[hi]; return y1 === y0 ? x0 : x0 + (x1 - x0) * (y - y0) / (y1 - y0);
 }
 let introDone = false;
 function update(force) {
@@ -142,6 +160,7 @@ function update(force) {
   let x = a.x + (b.x - a.x) * m, y = a.y + (b.y - a.y) * m, s = (a.size + (b.size - a.size) * m) / REF;
   if (a.pin && b.pin) { x = a.x; y = ty + (mobile ? -20 : 10); s = a.size / REF; }        // pinned: centre stage, spin into each pose
   if (ty < anchors[0].y) { x = anchors[0].x; y = anchors[0].y; s = anchors[0].size / REF; }
+  { const px = xOnPath(y); if (px != null && ty >= anchors[0].y) x = px; }   // stay on the dashed line
   tgt = { x, y, s, pinned: a.pin && b.pin }; if (force || !cur) cur = { x, y, s };
   const target = m < .5 ? a : b;
   if (introDone) setPose(target.key, (target.pin && (a.pin || b.pin)) || target.spin ? 'spin' : 'fade');
@@ -314,3 +333,5 @@ new ResizeObserver(() => {
   if (Math.abs(h - lastH) < 2) return; lastH = h;
   clearTimeout(reT); reT = setTimeout(() => { layout(); placeProps(); }, 120);
 }).observe(document.querySelector('main'));
+/* "See the story" glides to section 2 (One character. Endless ideas.) */
+$('toStory').addEventListener('click', e => { e.preventDefault(); scrollTo({ top: $('ideas').getBoundingClientRect().top + scrollY, behavior: 'smooth' }); });

@@ -1,6 +1,6 @@
 :root{--o:#FF9000;--o6:#CC7300;--o50:#FFF4E6;--p:#470C79;--ink:#212121;--g6:#757575;--cream:#FFF8EF}
 *{box-sizing:border-box;margin:0}
-html{scroll-behavior:smooth}
+html{scroll-behavior:auto}
 html,body{background:#05010A;color:var(--ink);font-family:Satoshi,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 body{overflow-x:hidden;position:relative}
 img{max-width:100%;display:block}

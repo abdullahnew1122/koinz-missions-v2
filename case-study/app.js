@@ -1,3 +1,8 @@
+/* always start from the top on refresh (Chrome restores the old scroll position otherwise) */
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+scrollTo(0, 0);
+addEventListener('pageshow', () => scrollTo(0, 0));
 /* Koinz case study — the travelling K, live faces, pinned "Endless ideas", live prototype rows */
 const $ = id => document.getElementById(id);
 const wait = ms => new Promise(r => setTimeout(r, ms));

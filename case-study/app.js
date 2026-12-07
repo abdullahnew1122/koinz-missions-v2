@@ -269,3 +269,7 @@ function propsTick() {
 }
 addEventListener('scroll', () => requestAnimationFrame(propsTick), { passive: true });
 addEventListener('resize', placeProps); addEventListener('load', () => setTimeout(placeProps, 700));
+
+/* rotate message: hide for this visit once dismissed */
+try { if (sessionStorage.getItem('rotSkip')) $('rotate').classList.add('skip'); } catch (e) {}
+$('rotSkip').addEventListener('click', () => { $('rotate').classList.add('skip'); try { sessionStorage.setItem('rotSkip', 1); } catch (e) {} });

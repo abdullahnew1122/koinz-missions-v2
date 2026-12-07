@@ -22,12 +22,12 @@ svg{display:block}
 
 /* device frame: phone on web, full screen on mobile (same as v1) */
 .stage{position:fixed;inset:0;display:grid;place-items:center}
-.device{position:relative;height:min(900px,calc(100dvh - 40px));aspect-ratio:400/860;border-radius:56px;padding:11px;background:#0d0d0d;box-shadow:0 0 0 2px #2a2a2a,0 30px 80px rgba(0,0,0,.6)}
+.device{position:relative;height:min(900px,calc(100vh - 40px));height:min(900px,calc(100dvh - 40px));aspect-ratio:400/860;border-radius:56px;padding:11px;background:#0d0d0d;box-shadow:0 0 0 2px #2a2a2a,0 30px 80px rgba(0,0,0,.6)}
 #app{position:relative;width:100%;height:100%;border-radius:45px;overflow:hidden;background:#fff;isolation:isolate}
 .ctrl{position:fixed;left:16px;bottom:16px;display:flex;gap:8px;z-index:50}
 .ctrl button{font:700 13px Satoshi;color:#fff;background:#2a2a2a;border-radius:999px;padding:8px 14px}
 @media (max-width:600px),(hover:none){
-  .stage{display:block}.device{height:100dvh;width:100vw;aspect-ratio:auto;border-radius:0;padding:0;box-shadow:none;background:#000}
+  .stage{display:block}.device{height:100vh;height:100dvh;width:100vw;aspect-ratio:auto;border-radius:0;padding:0;box-shadow:none;background:#000}
   #app{border-radius:0}.ctrl{display:none}
 }
 

@@ -1,5 +1,9 @@
 /* Koinz · Free Koinz mission — prototype v2 */
 const $ = id => document.getElementById(id);
+// show any runtime error on screen so it can be reported
+function report(e) { try { const t = document.getElementById('toast'); t.textContent = '⚠ ' + (e && e.message || e); t.classList.add('show'); } catch (_) {} }
+addEventListener('error', e => report(e.error || e.message));
+addEventListener('unhandledrejection', e => report(e.reason));
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
 /* ---------- small DS icons ---------- */
@@ -56,8 +60,8 @@ makeChar($('barChar'), 'sad', 28, 0, 0);
 /* ---------- sound + haptics (synthesized) ---------- */
 let AC = null;
 const ac = () => { if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } return AC; };
-function tone(f, t0, dur, type = 'sine', vol = .22, f2) { const a = ac(); if (!a) return; const o = a.createOscillator(), g = a.createGain(); o.type = type; o.frequency.setValueAtTime(f, a.currentTime + t0); if (f2) o.frequency.exponentialRampToValueAtTime(f2, a.currentTime + t0 + dur); g.gain.setValueAtTime(0, a.currentTime + t0); g.gain.linearRampToValueAtTime(vol, a.currentTime + t0 + .01); g.gain.exponentialRampToValueAtTime(.001, a.currentTime + t0 + dur); o.connect(g).connect(a.destination); o.start(a.currentTime + t0); o.stop(a.currentTime + t0 + dur + .05); }
-function noise(t0, dur, vol = .3, freq = 1200, q = 1) { const a = ac(); if (!a) return; const b = a.createBuffer(1, a.sampleRate * dur, a.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length); const s = a.createBufferSource(); s.buffer = b; const f = a.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = q; const g = a.createGain(); g.gain.value = vol; s.connect(f).connect(g).connect(a.destination); s.start(a.currentTime + t0); }
+function tone(f, t0, dur, type = 'sine', vol = .22, f2) { try { const a = ac(); if (!a) return; const o = a.createOscillator(), g = a.createGain(); o.type = type; o.frequency.setValueAtTime(f, a.currentTime + t0); if (f2) o.frequency.exponentialRampToValueAtTime(f2, a.currentTime + t0 + dur); g.gain.setValueAtTime(0, a.currentTime + t0); g.gain.linearRampToValueAtTime(vol, a.currentTime + t0 + .01); g.gain.exponentialRampToValueAtTime(.001, a.currentTime + t0 + dur); o.connect(g).connect(a.destination); o.start(a.currentTime + t0); o.stop(a.currentTime + t0 + dur + .05); } catch (e) {} }
+function noise(t0, dur, vol = .3, freq = 1200, q = 1) { try { const a = ac(); if (!a) return; const b = a.createBuffer(1, Math.ceil(a.sampleRate * dur), a.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length); const s = a.createBufferSource(); s.buffer = b; const f = a.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = q; const g = a.createGain(); g.gain.value = vol; s.connect(f).connect(g).connect(a.destination); s.start(a.currentTime + t0); } catch (e) {} }
 const SFX = {
   notif() { tone(1318, 0, .22, 'sine', .2); tone(1760, .13, .3, 'sine', .18); tone(2093, .26, .35, 'sine', .12); },
   tap() { noise(0, .04, .35, 3200); },
@@ -91,12 +95,19 @@ $('lock').addEventListener('pointerdown', e => { if (e.target.closest('#notif'))
 setTimeout(() => { if (AC && AC.state === 'running') dropNotif(); }, 1500);
 
 /* ---------- 2 · loader ---------- */
-$('notif').addEventListener('click', async () => {
-  ac() && AC.resume(); buzz(15);
-  show('loader', 'fade'); requestAnimationFrame(() => requestAnimationFrame(() => $('loader').classList.add('go')));
-  await wait(1900); $('loader').classList.remove('go');
-  show('home', 'fade'); await wait(450); openPopup();
+let opened = false;
+async function openApp() {
+  if (opened) return; opened = true;
+  try { $('loader').classList.remove('go'); show('home', 'fade'); } catch (e) { report(e); }
+  await wait(450); try { openPopup(); } catch (e) { report(e); }
+}
+$('notif').addEventListener('click', () => {
+  try { const a = ac(); if (a && a.resume) a.resume().catch(() => {}); } catch (e) {}
+  buzz(15);
+  show('loader', 'fade'); setTimeout(() => $('loader').classList.add('go'), 30);
+  setTimeout(openApp, 1900);
 });
+$('loader').addEventListener('click', openApp); // tap to skip
 
 /* ---------- 3 · home ---------- */
 function onHome() {

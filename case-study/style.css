@@ -322,3 +322,11 @@ html,body{overflow-x:clip}
 .wbig:before,.wsmall:before{content:"";position:absolute;inset:0;pointer-events:none;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%2722.5%27%20height%3D%2732.9%27%20viewBox%3D%270%200%2022.5%2032.9%27%3E%3Cpath%20d%3D%27M0%200H22.5M0%2016.45H22.5M0%2032.9H22.5M0%200L22.5%2032.9M11.25%200L22.5%2016.45M0%2016.45L11.25%2032.9M22.5%200L0%2032.9M11.25%200L0%2016.45M22.5%2016.45L11.25%2032.9%27%20stroke%3D%27white%27%20stroke-width%3D%27.7%27%20fill%3D%27none%27/%3E%3C/svg%3E") 100% 0/30px auto;opacity:.3;
   -webkit-mask-image:radial-gradient(190px 150px at 100% 0,#000 0,rgba(0,0,0,.55) 45%,transparent 100%);mask-image:radial-gradient(190px 150px at 100% 0,#000 0,rgba(0,0,0,.55) 45%,transparent 100%)}
 .wbig>*,.wsmall>*{position:relative}
+
+/* end · two CTAs + the design system note */
+.ctas{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:28px}.ctas .btn{margin-top:0}
+.btn.ghost{background:transparent;border:1.5px solid rgba(255,255,255,.7);box-shadow:none;color:#fff}
+.btn.ghost:hover{background:rgba(255,255,255,.1)}
+.fnote{max-width:520px;margin:22px auto 0;font-size:13px;line-height:1.55;color:rgba(255,255,255,.5)}
+@media (max-width:860px){.ctas{flex-direction:column;align-items:center;gap:12px}.ctas .btn{width:min(300px,100%)}.fnote{font-size:12px;padding:0 6px}}
+@media (max-width:860px){.end{padding-bottom:5vh}}

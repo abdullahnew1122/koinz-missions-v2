@@ -229,10 +229,13 @@ h2{font-size:clamp(32px,4.6vw,58px);font-weight:700;letter-spacing:-.02em;line-h
   .sec>.wrap,.wrap.right{padding-left:0;padding-right:0}
   .sec>.wrap{padding-top:120px}
   .pinhead{left:24px;right:24px;top:64px}.pinhead .lead{display:none}.pinhead h2{font-size:24px}
-  .bubble{font-size:14px;max-width:170px;left:auto;right:16px;top:30%}
+  .bubble{font-size:14px;max-width:170px;left:auto;right:16px;top:16%}
   .slide{bottom:40px;padding:0 20px}
   .meta{grid-template-columns:1fr 1fr}
-  .cards3,.ds,.wgrid{grid-template-columns:1fr}
+  .cards3,.ds,.wgrid{grid-template-columns:minmax(0,1fr)}
+  .wcol{min-width:0}.wrow2{grid-template-columns:minmax(0,1fr);gap:12px}.wrow2>*{min-width:0}.wrow2 .wsmall{width:150px}.wcap{flex-direction:column;gap:4px}
+  .sec{padding-top:78px;padding-bottom:78px}
+  .skills{margin-top:10px}
   .entries{grid-template-columns:1fr 1fr;gap:12px}.entries article{padding:8px 8px 14px}.entries b{font-size:15px}.entries p{font-size:13px}.entries i{width:26px;height:26px;font-size:13px;margin-bottom:8px}
   .row,.row.flip{grid-template-columns:1fr;padding:0;gap:20px}
   .row.flip .rtext{order:0}

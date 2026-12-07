@@ -100,7 +100,7 @@ function layout() {
     let isPin = el.dataset.pin != null, size = base * (+el.dataset.ks || 1);
     if (isPin) { y = pinTop + (+el.dataset.pin + .5) * seg + vh * .5; if (mobile) { x = vw * .5; size = base * 1.9; y -= vh * .02; } }
     else if (el.dataset.ky) y = top + r.height * +el.dataset.ky;
-    else if (mobile) { y = top + 64; x = vw * .86; size = base * .72; } // phones: the K walks down the right margin, above each section title
+    else if (mobile) { y = top + 64; x = vw - 26; size = base * .62; } // phones: the K peeks in from the right edge, clear of the text
     else y = top + r.height * .5;
     if (mobile && el.dataset.ky) { size = base * (+el.dataset.ks || 1) * 1.2; }
     anchors.push({ el, x, y, size, key: el.dataset.k, pin: isPin, spin: !!el.dataset.kspin });
@@ -251,6 +251,7 @@ function placeProps() {
   PROPS.forEach(([sel, list]) => { if (!list) return; const sec = document.querySelector(sel); if (!sec) return;
     const top = sec.getBoundingClientRect().top + scrollY, h = sel === '#ideas' ? innerHeight : sec.offsetHeight;
     list.forEach(([name, x, y, w, r, b, o, sp], i) => {
+      if (mobile) { w *= .6; if (sel === '.end') y *= .5; } // phones: smaller props, and keep the end title clear
       const img = new Image(); img.src = P + 'prop-' + name + '.png'; img.alt = '';
       img.style.cssText = `--w:${w}px;--r:${r}deg;--b:${b}px;--o:${o};--d:${5 + i}s;left:${x * vw - w / 2}px;top:${top + y * h - w / 2}px`;
       img.onerror = () => img.remove();

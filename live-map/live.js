@@ -77,7 +77,7 @@ const CAFES = [
   { name: 'Kabsa House', kind: 'Saudi · Rice', emoji: '🍛', color: '#2F7D4F', accent: '#F6E7C4', roof: 'pot', key: false, at: [3.75, 1] },
   { name: 'Juice Oasis', kind: 'Fresh juice', emoji: '🍹', color: '#F2A515', accent: '#FFF4CF', roof: 'glass', key: true, at: [5, 1] },
 ];
-const SCALE = 5, world = new THREE.Group(); scene.add(world);
+const SCALE = 6, world = new THREE.Group(); scene.add(world);
 const S = { keys: 1, center: RIYADH, you: null, follow: false, watch: null };
 
 function cafeModel(c) {
@@ -147,7 +147,7 @@ function buildWorld() {
   paintKeys();
 }
 // the real building footprints, raised as toy houses: pastel walls, a coloured roof with an overhang
-const WALLS = ['#fbe7c2', '#f6d2a8', '#ffe1c7', '#eef0f7', '#f7dcc8', '#fde9b8'], ROOFS = ['#c8401e', '#2d7d92', '#d8731f', '#6a43c0', '#b23a3a', '#3f8a46'];
+const WALLS = ['#fbe7c2', '#f6d9b4', '#ffe7cf', '#f3ecdf', '#f7dfc9', '#fdeec4'], ROOFS = ['#d36a45', '#c45a3c', '#dd8a52', '#e3a35f', '#b9614a', '#d36a45', '#7d9fb0', '#a678c9'];
 function buildHouses(feats) {
   const seen = new Set(), pos = [], col = [], c = new THREE.Color(), RADIUS = 1100;
   const addGeo = (geo, wall, roof) => { const g = geo.toNonIndexed(), p = g.attributes.position, n = g.attributes.normal;
@@ -161,7 +161,7 @@ function buildHouses(feats) {
       if (CAFES.some(k => k.pos && Math.hypot(k.pos.x - cx, k.pos.z - cz) < 48) || (S.cage && Math.hypot(S.cage.x - cx, S.cage.z - cz) < 60)) continue;
       const key = Math.round(cx) + ',' + Math.round(cz); if (seen.has(key)) continue; seen.add(key);
       const h = Math.min(22, Math.max(5, +(f.properties.render_height || 7))) * 1.1, hash = Math.abs(Math.round(cx * 7 + cz * 13));
-      const wall = WALLS[hash % WALLS.length], roof = ROOFS[(hash >> 3) % ROOFS.length];
+      const wall = WALLS[hash % WALLS.length], roof = ROOFS[(hash >> 3) % ROOFS.length]; // mostly warm terracotta, a few blue and lilac roofs
       const shape = new THREE.Shape(pts.map(p => new THREE.Vector2(p.x, -p.z)));
       const body = new THREE.ExtrudeGeometry(shape, { depth: h, bevelEnabled: false }); body.rotateX(-Math.PI / 2); addGeo(body, wall, roof);
       // roof slab with a small overhang, so each house reads as a toy block with a coloured lid

@@ -126,7 +126,9 @@ const S = { keys: Q.has('keys') ? Math.max(0, Math.min(3, +Q.get('keys') || 0)) 
 if (EMBED) document.body.classList.add('embed');
 const toApp = msg => EMBED && parent !== window && parent.postMessage(msg, '*');
 // the mission: (3 - keys) new cafés still hold a key, the cafés you already ordered from show a check
-function assignKeys() { const k = Math.min(3, S.keys); [0, 2, 3, 1, 4, 5, 6, 7, 8].filter(i => i < CAFES.length).forEach((i, j) => { CAFES[i].key = j < 3 - k; CAFES[i].done = j >= 3 - k && j < 3; }); }
+// the keys of this week's mission live in Al Muruj only; anywhere else the cafés are real and orderable, with no keys
+const inMission = () => distM(S.center, RIYADH) < 1500;
+function assignKeys() { const k = Math.min(3, S.keys), on = inMission(); [0, 2, 3, 1, 4, 5, 6, 7, 8].filter(i => i < CAFES.length).forEach((i, j) => { CAFES[i].key = on && j < 3 - k; CAFES[i].done = on && j >= 3 - k && j < 3; }); }
 function placeCafes() { CAFES.forEach(c => { if (c.group) world.remove(c.group); c.keyObj = c.halo = c.beam = null; const g = cafeModel(c); g.position.copy(c.pos); g.rotation.y = c.rot; world.add(g); c.group = g; }); }
 window.addEventListener('message', e => { const d = e.data || {}; if (d.type === 'koinz-keys' && d.n !== S.keys) { S.keys = d.n; closeCard(); assignKeys(); placeCafes(); paintKeys(); } });
 
@@ -324,7 +326,7 @@ function closeCard() { $('card').classList.remove('on'); current = null; }
 $('cClose').onclick = closeCard;
 document.querySelector('.mission').onclick = () => toApp({ type: 'koinz-progress' });
 $('cBtn').onclick = () => {
-  const c = current; if (!c) return; if (!c.key) { closeCard(); toast('Order placed ✓', 'This café has no key this week'); return; } c.key = false; c.done = true; closeCard(); paintListCount();
+  const c = current; if (!c) return; if (!c.key) { closeCard(); toast('Order placed ✓', inMission() ? 'This café has no key this week' : 'This week’s keys are in Al Muruj, Riyadh'); return; } c.key = false; c.done = true; closeCard(); paintListCount();
   const k = c.keyObj; c.group.remove(k); world.add(k); c.halo.visible = c.beam.visible = false;
   const from = c.pos.clone().setY(16 * SCALE), t0 = clock.getElapsedTime(); k.position.copy(from); k.scale.setScalar(1.9 * SCALE);
   map.easeTo({ center: c.lnglat, zoom: 16.4, pitch: 58, duration: 1000 });
@@ -353,7 +355,7 @@ function openList() {
   const list = CAFES.filter(c => c.key).map(c => ({ c, d: distM(from, [c.lnglat.lng, c.lnglat.lat]) })).sort((a, b) => a.d - b.d);
   $('lSub').textContent = list.length ? `${list.length} ${list.length > 1 ? 'cafés' : 'café'} left · ${3 - Math.min(3, S.keys)} key${3 - S.keys === 1 ? '' : 's'} to free Koinz` : '';
   $('llist').innerHTML = list.length ? list.map(({ c, d }, i) => `<button class="lrow" data-i="${CAFES.indexOf(c)}"><span class="lg" style="background:${c.accent}">${c.emoji}</span><span class="ln"><b>${c.name}</b><small>${c.ar ? c.ar + ' · ' : ''}${c.kind} · ${fmtM(d)}${S.you ? ' from you' : ' away'}</small></span><span class="kk"><img src="/assets/key-gold.webp" alt="">Key</span></button>`).join('')
-    : '<div class="lempty">You got all the keys 🎉<br>Koinz is free.</div>';
+    : inMission() ? '<div class="lempty">You got all the keys 🎉<br>Koinz is free.</div>' : '<div class="lempty">No keys around you this week.<br>This week’s keys are in Al Muruj, Riyadh.</div>';
   $('lsheet').classList.add('on');
 }
 const closeList = () => $('lsheet').classList.remove('on');

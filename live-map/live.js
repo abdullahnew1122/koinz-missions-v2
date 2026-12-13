@@ -142,8 +142,9 @@ function pickCafes() {
 }
 
 function buildWorld() {
-  world.clear(); const G = geoIndex();
-  CAFES = pickCafes();
+  const T0 = performance.now(), lap = n => { (window.__t = window.__t || {})[n] = Math.round(performance.now() - T0); };
+  world.clear(); const G = geoIndex(); lap('index');
+  CAFES = pickCafes(); lap('cafes');
   CAFES.forEach(c => { const g = cafeModel(c); g.position.copy(c.pos); g.rotation.y = R(-.4, .4); world.add(g); c.group = g; });
   // trees: dense in parks, scattered along the streets, never inside a building or on a road
   const pts = [];
@@ -164,7 +165,7 @@ function buildWorld() {
   const small = []; for (let i = 0; i < 5000 && small.length < 1400; i++) { const a = R(0, 6.28), d = Math.sqrt(rand()) * 800, p = new THREE.Vector3(Math.cos(a) * d, 0, Math.sin(a) * d), rd = G.roadDist(p); if (rd < 6 || rd > 13 || G.inBuilding(p, 1)) continue; small.push(p); }
   inst(new THREE.IcosahedronGeometry(1, 0), mat('#3f8a35'), small.filter((_, i) => i % 2), .5, 2);
   ['#ffd23f', '#ff7eb0', '#ffffff', '#b48ae6'].forEach((c, k) => inst(new THREE.SphereGeometry(.4, 6, 4), mat(c, { emissive: c, emissiveIntensity: .2 }), small.filter((_, i) => i % 8 === k * 2), .4, 2));
-  buildHouses(G.blds);
+  lap('trees'); buildHouses(G.blds); lap('houses');
   paintKeys();
 }
 // the real building footprints, raised as toy houses: pastel walls, a coloured roof with an overhang
@@ -276,8 +277,9 @@ function begin(center, keepYou) {
   if (!mapReady) { pending = [center, keepYou]; return; } pending = null;
   closeCard(); S.center = center; S.keys = 1; origin = ML.MercatorCoordinate.fromLngLat(center, 0); meter = origin.meterInMercatorCoordinateUnits();
   map.jumpTo({ center, zoom: 15.4, pitch: 0, bearing: 0 }); // load the tiles around the spot first
+  const tIdle = performance.now();
   map.once('idle', () => {
-    buildWorld(); $('loading').classList.add('off');
+    (window.__t = window.__t || {}).idle = Math.round(performance.now() - tIdle); buildWorld(); $('loading').classList.add('off');
     map.jumpTo({ center, zoom: 13.6, pitch: 0, bearing: 0 });
     map.flyTo({ center, zoom: 16.3, pitch: 62, bearing: -22, duration: 3400, curve: 1.3, essential: true });
   });

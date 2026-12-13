@@ -302,7 +302,7 @@ function animate() {
 
 /* ---------- HUD + interaction ---------- */
 const keyDots = [...$('keys').children];
-function paintKeys() { keyDots.forEach((k, i) => k.classList.toggle('on', i < S.keys)); $('hudSub').textContent = S.keys >= 3 ? 'Koinz is free 🎉' : `${S.keys} of 3 keys`; }
+function paintKeys() { paintListCount && CAFES.length && paintListCount(); keyDots.forEach((k, i) => k.classList.toggle('on', i < S.keys)); $('hudSub').textContent = S.keys >= 3 ? 'Koinz is free 🎉' : `${S.keys} of 3 keys`; }
 let current = null;
 map.on('click', e => {
   // the cafés are tall, so a tap anywhere from the lot up to the key counts
@@ -324,7 +324,7 @@ function closeCard() { $('card').classList.remove('on'); current = null; }
 $('cClose').onclick = closeCard;
 document.querySelector('.mission').onclick = () => toApp({ type: 'koinz-progress' });
 $('cBtn').onclick = () => {
-  const c = current; if (!c) return; if (!c.key) { closeCard(); toast('Order placed ✓', 'This café has no key this week'); return; } c.key = false; c.done = true; closeCard();
+  const c = current; if (!c) return; if (!c.key) { closeCard(); toast('Order placed ✓', 'This café has no key this week'); return; } c.key = false; c.done = true; closeCard(); paintListCount();
   const k = c.keyObj; c.group.remove(k); world.add(k); c.halo.visible = c.beam.visible = false;
   const from = c.pos.clone().setY(16 * SCALE), t0 = clock.getElapsedTime(); k.position.copy(from); k.scale.setScalar(1.9 * SCALE);
   map.easeTo({ center: c.lnglat, zoom: 16.4, pitch: 58, duration: 1000 });
@@ -344,6 +344,22 @@ const cmp = $('cmp'), PX = 3.2;
   cmp.innerHTML = h; }
 const paintCompass = () => { const b = ((map.getBearing() % 360) + 360) % 360; cmp.style.transform = `translateX(${-(b + 360) * PX}px)`; $('deg').textContent = Math.round(b) + '°'; };
 map.on('rotate', paintCompass); map.on('load', paintCompass);
+
+/* ---------- list of cafés that still hold a key (bottom sheet) ---------- */
+const fmtM = m => m < 1000 ? Math.round(m) + ' m' : (m / 1000).toFixed(1) + ' km';
+function paintListCount() { const n = CAFES.filter(c => c.key).length; $('fListN').textContent = n || ''; }
+function openList() {
+  closeCard(); const from = S.you || S.center;
+  const list = CAFES.filter(c => c.key).map(c => ({ c, d: distM(from, [c.lnglat.lng, c.lnglat.lat]) })).sort((a, b) => a.d - b.d);
+  $('lSub').textContent = list.length ? `${list.length} ${list.length > 1 ? 'cafés' : 'café'} left · ${3 - Math.min(3, S.keys)} key${3 - S.keys === 1 ? '' : 's'} to free Koinz` : '';
+  $('llist').innerHTML = list.length ? list.map(({ c, d }, i) => `<button class="lrow" data-i="${CAFES.indexOf(c)}"><span class="lg" style="background:${c.accent}">${c.emoji}</span><span class="ln"><b>${c.name}</b><small>${c.ar ? c.ar + ' · ' : ''}${c.kind} · ${fmtM(d)}${S.you ? ' from you' : ' away'}</small></span><span class="kk"><img src="/assets/key-gold.webp" alt="">Key</span></button>`).join('')
+    : '<div class="lempty">You got all the keys 🎉<br>Koinz is free.</div>';
+  $('lsheet').classList.add('on');
+}
+const closeList = () => $('lsheet').classList.remove('on');
+$('fList').onclick = () => $('lsheet').classList.contains('on') ? closeList() : openList();
+$('ldim').onclick = closeList; $('lClose').onclick = closeList;
+$('llist').onclick = e => { const r = e.target.closest('.lrow'); if (!r) return; const c = CAFES[+r.dataset.i]; closeList(); setTimeout(() => openCafe(c), 250); };
 
 /* ---------- live location: only when the user asks for it ---------- */
 let youMarker;

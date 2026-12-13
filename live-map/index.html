@@ -69,6 +69,23 @@
   body.embed .fabs{bottom:96px}
   body.embed #loading{display:none}
   body.embed .mission{cursor:pointer}
+  .fab{position:relative}
+  .fab .cnt{position:absolute;top:-3px;right:-3px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--o);color:#fff;font:700 11px/20px Satoshi,"DM Sans",sans-serif;border:2px solid #fff}
+  .fab .cnt:empty{display:none}
+  .lsheet{position:fixed;inset:0;z-index:8;pointer-events:none}
+  .lsheet .ldim{position:absolute;inset:0;background:rgba(20,15,30,.35);opacity:0;transition:.35s}
+  .lsheet .lpanel{position:absolute;left:0;right:0;bottom:0;max-height:70%;background:#fff;border-radius:26px 26px 0 0;padding:8px 16px calc(16px + env(safe-area-inset-bottom));transform:translateY(105%);transition:transform .45s cubic-bezier(.2,.9,.25,1);display:flex;flex-direction:column;box-shadow:0 -10px 40px rgba(30,20,50,.2)}
+  .lsheet.on{pointer-events:auto}.lsheet.on .ldim{opacity:1}.lsheet.on .lpanel{transform:none}
+  .lpanel .grab{display:block;width:40px;height:5px;border-radius:3px;background:#e3dfe8;margin:4px auto 10px}
+  .lhead{display:flex;align-items:center;gap:10px;margin-bottom:8px}.lhead b{display:block;font-size:18px;font-weight:900}.lhead small{font-size:13px;color:#6b6476}
+  .lhead .x{margin-left:auto;width:32px;height:32px;border-radius:50%;border:0;background:#f2eef6;font-size:15px;cursor:pointer}
+  .llist{overflow:auto;display:flex;flex-direction:column;gap:8px;padding-bottom:4px}
+  .lrow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;background:#faf7fc;border-radius:16px;padding:10px 12px;cursor:pointer;font:inherit;color:inherit}
+  .lrow:active{transform:scale(.98)}
+  .lrow .lg{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font-size:22px;flex:none}
+  .lrow .ln{flex:1;min-width:0}.lrow .ln b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lrow .ln small{display:block;font-size:12px;color:#6b6476;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .lrow .kk{flex:none;display:flex;align-items:center;gap:4px;background:#FFF1DC;color:#B86400;font-weight:700;font-size:12px;padding:5px 9px;border-radius:14px}.lrow .kk img{width:14px}
+  .lempty{text-align:center;padding:24px 8px;color:#6b6476;font-size:14px}
   .you{width:22px;height:22px;border-radius:50%;background:var(--o);border:4px solid #fff;box-shadow:0 0 0 0 rgba(255,138,0,.6),0 4px 10px rgba(0,0,0,.3);animation:pulse 1.6s infinite}
   @keyframes pulse{to{box-shadow:0 0 0 22px rgba(255,138,0,0),0 4px 10px rgba(0,0,0,.3)}}
 </style>
@@ -88,6 +105,7 @@
 <div class="compass"><div class="strip" id="cmp"></div><i class="needle"></i></div><div class="deg" id="deg">0°</div>
 
 <div class="fabs">
+  <button class="fab" id="fList" title="Cafés with a key" aria-label="Cafés with a key"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.2" fill="currentColor" stroke="none"/><circle cx="4.5" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="4.5" cy="18" r="1.2" fill="currentColor" stroke="none"/></svg><span class="cnt" id="fListN"></span></button>
   <button class="fab" id="fGps" title="My location" aria-label="My location"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
 </div>
 <div class="status" id="status"><i></i><span>Al Muruj, Riyadh</span></div>
@@ -102,6 +120,9 @@
   <button class="btn" id="cBtn">Order here · get a key</button>
 </div>
 <div class="toast" id="toast"></div>
+<div class="lsheet" id="lsheet"><div class="ldim" id="ldim"></div><div class="lpanel"><i class="grab"></i>
+  <div class="lhead"><div><b>Cafés with a key</b><small id="lSub"></small></div><button class="x" id="lClose" aria-label="Close">✕</button></div>
+  <div class="llist" id="llist"></div></div></div>
 
 <div class="ask" id="loading"><div class="box"><img src="/case-study/assets/coin.svg" alt="" style="width:90px;animation:spin 1.2s linear infinite"><h2>Loading the map</h2><p>Real streets of Al Muruj, Riyadh</p></div></div>
 

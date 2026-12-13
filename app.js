@@ -230,8 +230,30 @@ const ACT = {
     S.busy = false;
   },
   claim() { SFX.coin(); buzz(30); toast('Your voucher is waiting in Gifts 🎁'); S.done = true; setTimeout(() => show('home', 'fade'), 900); },
-  backHome() { S.done = true; show('home', 'fade'); }
+  backHome() { S.done = true; show('home', 'fade'); },
+  openMap() { openMap(); }
 };
+
+/* ---------- the live mission map (same cycle: a new café gives a key) ---------- */
+function openMap() {
+  if (S.busy) return; buzz(10);
+  const f = $('mapFrame');
+  if (!f.src) { f.src = `/live-map/?embed=1&keys=${S.keys}`; } else f.contentWindow.postMessage({ type: 'koinz-keys', n: S.keys }, '*');
+  show('mapScr', 'fade');
+}
+window.addEventListener('message', async e => {
+  const d = e.data || {};
+  if (d.type === 'koinz-map-ready') $('mapLoading').classList.add('off');
+  if (d.type === 'koinz-progress') openProgress();
+  if (d.type === 'koinz-key' && !S.busy && S.keys < 3) {
+    // the key flew out of the map → the same key moment as ordering from the mission
+    S.busy = true; S.started = true; stopPeek();
+    S.keys++; await keyMoment();
+    if (S.keys < 3) { show('home', 'fade'); await wait(350); await floatBar(); }
+    else await breakFree();
+    S.busy = false;
+  }
+});
 document.addEventListener('click', e => { const h = e.target.closest('[data-act]'); if (h) ACT[h.dataset.act](); });
 
 /* ---------- 6 · key collected ---------- */

@@ -121,7 +121,14 @@ const kindOf = p => {
 };
 let CAFES = [];
 const SCALE = 4.4, world = new THREE.Group(); scene.add(world);
-const S = { keys: 1, center: RIYADH, you: null, follow: false, watch: null };
+const Q = new URLSearchParams(location.search), EMBED = Q.has('embed');
+const S = { keys: Q.has('keys') ? Math.max(0, Math.min(3, +Q.get('keys') || 0)) : 1, center: RIYADH, you: null, follow: false, watch: null };
+if (EMBED) document.body.classList.add('embed');
+const toApp = msg => EMBED && parent !== window && parent.postMessage(msg, '*');
+// the mission: (3 - keys) new cafés still hold a key, the cafés you already ordered from show a check
+function assignKeys() { const k = Math.min(3, S.keys); [0, 2, 3, 1, 4, 5, 6, 7, 8].filter(i => i < CAFES.length).forEach((i, j) => { CAFES[i].key = j < 3 - k; CAFES[i].done = j >= 3 - k && j < 3; }); }
+function placeCafes() { CAFES.forEach(c => { if (c.group) world.remove(c.group); c.keyObj = c.halo = c.beam = null; const g = cafeModel(c); g.position.copy(c.pos); g.rotation.y = c.rot; world.add(g); c.group = g; }); }
+window.addEventListener('message', e => { const d = e.data || {}; if (d.type === 'koinz-keys' && d.n !== S.keys) { S.keys = d.n; closeCard(); assignKeys(); placeCafes(); paintKeys(); } });
 
 function cafeModel(c) {
   const g = new THREE.Group();
@@ -176,7 +183,6 @@ function pickCafes() {
     const pr = x.f.properties, k = kindOf(pr), pal = PALETTE[chosen.length % PALETTE.length];
     chosen.push({ name: pr['name:en'] || pr.name, ar: pr['name:ar'] && pr['name:ar'] !== pr['name:en'] ? pr['name:ar'] : '', kind: k.label, emoji: k.emoji, roof: k.roof, color: pal[0], accent: pal[1], pos: x.p, lnglat: { lng: x.f.geometry.coordinates[0], lat: x.f.geometry.coordinates[1] } }); }
   // three new cafés hold a key, one is already done (1 of 3 keys)
-  chosen.forEach((c, i) => { c.key = i === 0 || i === 2 || i === 3; c.done = i === 1; });
   return chosen;
 }
 
@@ -184,7 +190,7 @@ function buildWorld() {
   const T0 = performance.now(), lap = n => { (window.__t = window.__t || {})[n] = Math.round(performance.now() - T0); };
   world.clear(); sscene.clear(); const G = geoIndex(); lap('index');
   CAFES = pickCafes(); lap('cafes');
-  CAFES.forEach(c => { const g = cafeModel(c); g.position.copy(c.pos); g.rotation.y = R(-.4, .4); world.add(g); c.group = g; });
+  CAFES.forEach(c => { c.rot = R(-.4, .4); c.group = null; }); assignKeys(); placeCafes();
   // trees: dense in parks, lining the streets, never inside a building or on a road
   const pts = [];
   G.greens.forEach(r => { const b = G.bbox(r), area = (b.x1 - b.x0) * (b.z1 - b.z0), n = Math.min(320, area / 120); for (let i = 0; i < n; i++) { const p = new THREE.Vector3(R(b.x0, b.x1), 0, R(b.z0, b.z1)); if (Math.hypot(p.x, p.z) < 1050 && G.inside(p, r) && G.roadDist(p) > 7 && !G.inBuilding(p)) pts.push(p); } });
@@ -316,6 +322,7 @@ function openCafe(c) {
 }
 function closeCard() { $('card').classList.remove('on'); current = null; }
 $('cClose').onclick = closeCard;
+document.querySelector('.mission').onclick = () => toApp({ type: 'koinz-progress' });
 $('cBtn').onclick = () => {
   const c = current; if (!c) return; if (!c.key) { closeCard(); toast('Order placed ✓', 'This café has no key this week'); return; } c.key = false; c.done = true; closeCard();
   const k = c.keyObj; c.group.remove(k); world.add(k); c.halo.visible = c.beam.visible = false;
@@ -325,7 +332,7 @@ $('cBtn').onclick = () => {
   flying.push(t => { const u = Math.min(1, (t - t0) / 1.3), e = u * u; k.position.y = from.y + e * 420; k.rotation.y = t * 8; k.scale.setScalar(1.9 * SCALE * (1 + u * .4));
     if (u >= 1) { world.remove(k); S.keys++; paintKeys(); keyDots[S.keys - 1] && keyDots[S.keys - 1].animate([{ transform: 'scale(1.8)' }, { transform: 'scale(1)' }], { duration: 500, easing: 'cubic-bezier(.2,1.6,.4,1)' });
       const ck = new THREE.Sprite(new THREE.SpriteMaterial({ map: checkTexture(), depthWrite: false })); ck.scale.setScalar(4); ck.position.set(0, 13, 0); c.group.add(ck);
-      toast(S.keys >= 3 ? 'All 3 keys! 🎉' : `Key ${S.keys} of 3`, S.keys >= 3 ? 'Koinz is on his way' : `${3 - S.keys} more to go`); return false; } return true; });
+      if (EMBED) toApp({ type: 'koinz-key', n: S.keys }); else toast(S.keys >= 3 ? 'All 3 keys! 🎉' : `Key ${S.keys} of 3`, S.keys >= 3 ? 'Koinz is on his way' : `${3 - S.keys} more to go`); return false; } return true; });
 };
 let toastT; function toast(a, b) { const t = $('toast'); t.innerHTML = a + (b ? `<small>${b}</small>` : ''); t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 1700); }
 const distM = (a, b) => { const R0 = 6371e3, r = x => x * Math.PI / 180, dLat = r(b[1] - a[1]), dLng = r(b[0] - a[0]), h = Math.sin(dLat / 2) ** 2 + Math.cos(r(a[1])) * Math.cos(r(b[1])) * Math.sin(dLng / 2) ** 2; return 2 * R0 * Math.asin(Math.sqrt(h)); };
@@ -368,11 +375,11 @@ let mapReady = false, pending = null;
 map.on('load', () => { mapReady = true; map.addLayer(ground3d, 'sand'); map.addLayer(shade3d, 'buildings'); map.addLayer(world3d); if (pending) begin(...pending); });
 function begin(center, keepYou) {
   if (!mapReady) { pending = [center, keepYou]; return; } pending = null;
-  closeCard(); S.center = center; S.keys = 1; origin = ML.MercatorCoordinate.fromLngLat(center, 0); meter = origin.meterInMercatorCoordinateUnits();
+  closeCard(); S.center = center; origin = ML.MercatorCoordinate.fromLngLat(center, 0); meter = origin.meterInMercatorCoordinateUnits();
   map.jumpTo({ center, zoom: 15.4, pitch: 0, bearing: 0 }); // load the tiles around the spot first
   const tIdle = performance.now();
   map.once('idle', () => {
-    (window.__t = window.__t || {}).idle = Math.round(performance.now() - tIdle); buildWorld(); $('loading').classList.add('off');
+    (window.__t = window.__t || {}).idle = Math.round(performance.now() - tIdle); buildWorld(); $('loading').classList.add('off'); toApp({ type: 'koinz-map-ready' });
     map.jumpTo({ center, zoom: 13.6, pitch: 0, bearing: 0 });
     map.flyTo({ center, zoom: 16.3, pitch: 62, bearing: -22, duration: 3400, curve: 1.3, essential: true });
   });

@@ -76,11 +76,11 @@ function initRenderer(m, gl) {
 }
 const ground3d = {
   id: 'ground3d', type: 'custom', renderingMode: '3d', onAdd: initRenderer,
-  render(gl, args) { if (!origin) return; setCam(args); renderer.resetState(); renderer.clear(false, true, false); renderer.render(gscene, cam); renderer.clear(false, true, false); },
+  render(gl, args) { if (!origin) return; setCam(args); renderer.resetState(); gl.depthMask(true); gl.clear(gl.DEPTH_BUFFER_BIT); renderer.render(gscene, cam); gl.depthMask(true); gl.clear(gl.DEPTH_BUFFER_BIT); },
 };
 const shade3d = {
   id: 'shade3d', type: 'custom', renderingMode: '3d', onAdd: initRenderer,
-  render(gl, args) { if (!origin) return; setCam(args); renderer.resetState(); renderer.clear(false, true, false); renderer.render(sscene, cam); renderer.clear(false, true, false); },
+  render(gl, args) { if (!origin) return; setCam(args); renderer.resetState(); gl.depthMask(true); gl.clear(gl.DEPTH_BUFFER_BIT); renderer.render(sscene, cam); gl.depthMask(true); gl.clear(gl.DEPTH_BUFFER_BIT); },
 };
 const world3d = {
   id: 'world3d', type: 'custom', renderingMode: '3d', onAdd: initRenderer,
@@ -379,4 +379,4 @@ function begin(center, keepYou) {
 }
 status(false, 'Al Muruj, Riyadh');
 begin(RIYADH);
-window.__live = { map, get CAFES() { return CAFES; }, openCafe, begin, S };
+window.__live = { sscene, scene, map, get CAFES() { return CAFES; }, openCafe, begin, S };

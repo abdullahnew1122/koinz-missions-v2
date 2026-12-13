@@ -130,6 +130,7 @@ svg{display:block}
 #mapScr{background:#55782f}
 #mapScr .mapsb{position:absolute;left:0;right:0;top:0;z-index:4;background:linear-gradient(rgba(255,255,255,.85),rgba(255,255,255,0))}
 .mapwrap{position:relative;flex:1;min-height:0}
+.mapback{position:absolute;left:14px;top:56px;z-index:5;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.96);box-shadow:0 6px 18px rgba(30,20,50,.18);display:grid;place-items:center;cursor:pointer}
 #mapFrame{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
 .maploading{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:#FFF3E3;font-weight:700;color:#757575;font-size:14px;transition:opacity .5s}
 .maploading img{width:56px;animation:kspin 1.2s linear infinite}.maploading.off{opacity:0;pointer-events:none}
@@ -374,6 +375,7 @@ svg{display:block}
 <!-- 6 · Key collected -->
 <section class="scr" id="mapScr">
   <div class="sb mapsb"><span class="clk">9:41</span><span class="sbi" data-c="#212121"></span></div>
+  <button class="mapback" data-act="mapBack" aria-label="Back to Home"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#212121" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
   <div class="mapwrap"><iframe id="mapFrame" title="Mission map" allow="geolocation"></iframe><div class="maploading" id="mapLoading"><img src="assets/key-gold.webp" alt=""><span>Loading the map…</span></div></div>
   <nav class="nav"><img src="assets/navbar-map.webp" alt="Home, Map, Gifts, Reels, Account"><button class="nt n0" data-act="home" aria-label="Home"></button><button class="nt n1" data-act="openMap" aria-label="Map"></button></nav>
 </section>

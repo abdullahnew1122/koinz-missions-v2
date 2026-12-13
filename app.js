@@ -231,7 +231,8 @@ const ACT = {
   },
   claim() { SFX.coin(); buzz(30); toast('Your voucher is waiting in Gifts 🎁'); S.done = true; setTimeout(() => show('home', 'fade'), 900); },
   backHome() { S.done = true; show('home', 'fade'); },
-  openMap() { openMap(); }
+  openMap() { openMap(); },
+  mapBack() { if (history.state && history.state.map) history.back(); else show('home', 'fade'); }
 };
 
 /* ---------- the live mission map (same cycle: a new café gives a key) ---------- */
@@ -240,7 +241,13 @@ function openMap() {
   const f = $('mapFrame');
   if (!f.src) { f.src = `/live-map/?embed=1&keys=${S.keys}`; } else f.contentWindow.postMessage({ type: 'koinz-keys', n: S.keys }, '*');
   show('mapScr', 'fade');
+  if (!(history.state && history.state.map)) history.pushState({ map: 1 }, '');
 }
+// the phone's back (or the browser's) from the map goes to Home, like a real app
+window.addEventListener('popstate', () => { if (cur === 'mapScr' && !S.busy) show('home', 'fade'); });
+// ?open=map: straight to the map (used by "Try it live" in the case study); Back goes to Home
+{ const q = new URLSearchParams(location.search);
+  if (q.get('open') === 'map' && !q.get('demo')) { opened = true; notifShown = true; S.started = true; stopPeek(); history.replaceState({ home: 1 }, ''); show('home', null); onHome(); openMap(); } }
 window.addEventListener('message', async e => {
   const d = e.data || {};
   if (d.type === 'koinz-map-ready') $('mapLoading').classList.add('off');

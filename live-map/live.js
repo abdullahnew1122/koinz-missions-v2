@@ -3,6 +3,7 @@
 import * as THREE from '/map-demo/vendor/three.module.min.js';
 import { RoomEnvironment } from '/map-demo/vendor/RoomEnvironment.js';
 import { mat, signTexture, roofCharacter, goldKey, glowSprite, checkTexture } from '/live-map/kit.js';
+import { grassTexture, macroTexture, facadeTexture, roofTexture, tuftTexture } from '/live-map/textures.js';
 
 const $ = id => document.getElementById(id);
 const ML = window.maplibregl;
@@ -11,37 +12,38 @@ let s0 = 3; const rand = () => (s0 = (s0 * 16807) % 2147483647) / 2147483647; co
 
 /* ---------- the map style: real data, game colours ---------- */
 const NAME = ['coalesce', ['get', 'name:en'], ['get', 'name']];
+const ROADW = (k) => ['interpolate', ['exponential', 1.6], ['zoom'], 12, ['match', ['get', 'class'], ['motorway', 'trunk', 'primary'], 3 * k, 1.4 * k], 18, ['match', ['get', 'class'], ['motorway', 'trunk'], 64 * k, 'primary', 50 * k, 'secondary', 40 * k, 'tertiary', 33 * k, 25 * k]];
+const ROADS = ['!in', 'class', 'path', 'track', 'rail', 'transit', 'ferry'];
 const style = {
   version: 8,
   glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
   sources: { omt: { type: 'vector', url: 'https://tiles.openfreemap.org/planet' } },
-  light: { anchor: 'viewport', color: '#fff3dc', intensity: .32, position: [1.3, 200, 35] },
-  sky: { 'sky-color': '#79c6ec', 'horizon-color': '#e6f4f8', 'fog-color': '#d9eef2', 'sky-horizon-blend': .6, 'horizon-fog-blend': .7, 'fog-ground-blend': .55, 'atmosphere-blend': 0 },
+  light: { anchor: 'viewport', color: '#fff3dc', intensity: .3, position: [1.3, 200, 35] },
+  sky: { 'sky-color': '#5b9fd6', 'horizon-color': '#e9e4d6', 'fog-color': '#dcd8c8', 'sky-horizon-blend': .55, 'horizon-fog-blend': .8, 'fog-ground-blend': .6, 'atmosphere-blend': 0 },
   layers: [
-    { id: 'bg', type: 'background', paint: { 'background-color': '#5fae3e' } },
-    { id: 'landuse', type: 'fill', source: 'omt', 'source-layer': 'landuse', paint: { 'fill-color': ['match', ['get', 'class'], 'residential', '#6db847', 'commercial', '#7ab94e', 'industrial', '#8fb85a', 'school', '#79c052', 'hospital', '#79c052', '#69b244'], 'fill-opacity': .9 } },
-    { id: 'landcover', type: 'fill', source: 'omt', 'source-layer': 'landcover', paint: { 'fill-color': ['match', ['get', 'class'], 'wood', '#2f7a34', 'grass', '#56a83a', 'farmland', '#8bc34a', 'sand', '#e3c286', 'wetland', '#5aa56a', 'rock', '#b8b2a2', '#58a83a'] } },
-    { id: 'park', type: 'fill', source: 'omt', 'source-layer': 'park', paint: { 'fill-color': '#3f9a3a' } },
-    { id: 'water', type: 'fill', source: 'omt', 'source-layer': 'water', paint: { 'fill-color': '#4cb4d8' } },
-    { id: 'water-edge', type: 'line', source: 'omt', 'source-layer': 'water', paint: { 'line-color': '#e3c286', 'line-width': 3 } },
-    { id: 'waterway', type: 'line', source: 'omt', 'source-layer': 'waterway', paint: { 'line-color': '#4cb4d8', 'line-width': 3 } },
-    // dirt roads: a dark rim + a sandy top, widths by road class
-    { id: 'road-rim', type: 'line', source: 'omt', 'source-layer': 'transportation', filter: ['!in', 'class', 'path', 'track', 'rail', 'transit', 'ferry'],
-      layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#9c6e40', 'line-width': ['interpolate', ['exponential', 1.6], ['zoom'], 12, ['match', ['get', 'class'], ['motorway', 'trunk', 'primary'], 4, 2], 18, ['match', ['get', 'class'], ['motorway', 'trunk'], 70, 'primary', 54, 'secondary', 44, 'tertiary', 36, 28]] } },
-    { id: 'road', type: 'line', source: 'omt', 'source-layer': 'transportation', filter: ['!in', 'class', 'path', 'track', 'rail', 'transit', 'ferry'],
-      layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': ['match', ['get', 'class'], ['motorway', 'trunk'], '#d8a860', '#e3bf7c'], 'line-width': ['interpolate', ['exponential', 1.6], ['zoom'], 12, ['match', ['get', 'class'], ['motorway', 'trunk', 'primary'], 2.6, 1.2], 18, ['match', ['get', 'class'], ['motorway', 'trunk'], 60, 'primary', 46, 'secondary', 37, 'tertiary', 30, 22]] } },
-    { id: 'road-stones', type: 'line', source: 'omt', 'source-layer': 'transportation', minzoom: 15.5, filter: ['in', 'class', 'primary', 'secondary', 'tertiary', 'minor', 'residential', 'service'],
-      paint: { 'line-color': '#c99a5c', 'line-width': ['interpolate', ['linear'], ['zoom'], 15.5, 1.5, 18, 5], 'line-dasharray': [.4, 3] } },
-    { id: 'path', type: 'line', source: 'omt', 'source-layer': 'transportation', filter: ['in', 'class', 'path', 'track'], paint: { 'line-color': '#e9cf98', 'line-width': ['interpolate', ['linear'], ['zoom'], 14, 1, 18, 6], 'line-dasharray': [1.5, 1] } },
-    // buildings: toy houses in warm pastels, each one a different colour
-    // far away: flat roofs; near the player the toy houses are built in 3D (see buildHouses)
-    { id: 'buildings', type: 'fill', source: 'omt', 'source-layer': 'building', paint: { 'fill-color': '#d9a46a', 'fill-opacity': .85 } },
-    { id: 'street-names', type: 'symbol', source: 'omt', 'source-layer': 'transportation_name', minzoom: 15,
-      layout: { 'symbol-placement': 'line', 'text-field': NAME, 'text-font': ['Noto Sans Bold'], 'text-size': 12, 'text-max-angle': 30 },
-      paint: { 'text-color': '#6b4423', 'text-halo-color': '#f7e3b6', 'text-halo-width': 2 } },
+    // the lawn itself is drawn by the 'ground' layer (three.js, real-scale textures); this colour only shows past its edge
+    { id: 'bg', type: 'background', paint: { 'background-color': '#55782f' } },
+    { id: 'sand', type: 'fill', source: 'omt', 'source-layer': 'landcover', filter: ['in', 'class', 'sand', 'rock'], paint: { 'fill-color': '#c9b07c', 'fill-opacity': .55 } },
+    { id: 'park', type: 'fill', source: 'omt', 'source-layer': 'park', paint: { 'fill-color': '#1f4a12', 'fill-opacity': .22 } },
+    { id: 'water', type: 'fill', source: 'omt', 'source-layer': 'water', paint: { 'fill-color': '#3e8fae' } },
+    { id: 'waterway', type: 'line', source: 'omt', 'source-layer': 'waterway', paint: { 'line-color': '#3e8fae', 'line-width': 3 } },
+    // streets: pavement + kerb, asphalt, lane markings
+    { id: 'sidewalk', type: 'line', source: 'omt', 'source-layer': 'transportation', filter: ROADS, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#c9c2b2', 'line-width': ROADW(1.42) } },
+    { id: 'kerb', type: 'line', source: 'omt', 'source-layer': 'transportation', filter: ROADS, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#8f8b82', 'line-width': ROADW(1.1) } },
+    { id: 'asphalt', type: 'line', source: 'omt', 'source-layer': 'transportation', filter: ROADS, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': ['match', ['get', 'class'], ['motorway', 'trunk', 'primary'], '#45484d', '#55585d'], 'line-width': ROADW(1) } },
+    { id: 'lane', type: 'line', source: 'omt', 'source-layer': 'transportation', minzoom: 15, filter: ['in', 'class', 'motorway', 'trunk', 'primary', 'secondary', 'tertiary'],
+      paint: { 'line-color': '#e8e4d8', 'line-opacity': .85, 'line-width': ['interpolate', ['linear'], ['zoom'], 15, .6, 18, 2.4], 'line-dasharray': [4, 5] } },
+    { id: 'edge', type: 'line', source: 'omt', 'source-layer': 'transportation', minzoom: 16, filter: ['in', 'class', 'motorway', 'trunk', 'primary'],
+      paint: { 'line-color': '#d9b54a', 'line-opacity': .8, 'line-width': ['interpolate', ['linear'], ['zoom'], 16, .6, 18, 1.8], 'line-offset': ['interpolate', ['exponential', 1.6], ['zoom'], 16, 2, 18, 8] } },
+    { id: 'path', type: 'line', source: 'omt', 'source-layer': 'transportation', filter: ['in', 'class', 'path', 'track'], paint: { 'line-color': '#b9a57e', 'line-width': ['interpolate', ['linear'], ['zoom'], 14, 1, 18, 5] } },
+    // far away the blocks stay flat; near the player they are built in 3D (see buildHouses)
+    { id: 'buildings', type: 'fill', source: 'omt', 'source-layer': 'building', paint: { 'fill-color': '#cfc3a9', 'fill-opacity': .9 } },
+    { id: 'street-names', type: 'symbol', source: 'omt', 'source-layer': 'transportation_name', minzoom: 15.5,
+      layout: { 'symbol-placement': 'line', 'text-field': NAME, 'text-font': ['Noto Sans Bold'], 'text-size': 11, 'text-max-angle': 30, 'text-letter-spacing': .04 },
+      paint: { 'text-color': '#ffffff', 'text-halo-color': 'rgba(20,24,20,.75)', 'text-halo-width': 1.6 } },
     { id: 'places', type: 'symbol', source: 'omt', 'source-layer': 'place', maxzoom: 15.5, filter: ['in', 'class', 'suburb', 'neighbourhood', 'quarter'],
-      layout: { 'text-field': NAME, 'text-font': ['Noto Sans Bold'], 'text-size': 15, 'text-transform': 'uppercase', 'text-letter-spacing': .12 },
-      paint: { 'text-color': '#ffffff', 'text-halo-color': '#3d7a2c', 'text-halo-width': 2 } },
+      layout: { 'text-field': NAME, 'text-font': ['Noto Sans Bold'], 'text-size': 15, 'text-transform': 'uppercase', 'text-letter-spacing': .18 },
+      paint: { 'text-color': '#ffffff', 'text-halo-color': 'rgba(20,24,20,.7)', 'text-halo-width': 2 } },
   ],
 };
 
@@ -49,26 +51,59 @@ const style = {
 const map = new ML.Map({ container: 'map', style, center: RIYADH, zoom: 13.2, pitch: 0, bearing: 0, maxPitch: 68, attributionControl: { compact: true }, antialias: true });
 map.dragRotate.enable(); map.touchZoomRotate.enableRotation();
 
-/* ---------- 3D world on top (three.js custom layer) ---------- */
-const scene = new THREE.Scene(), cam = new THREE.Camera();
-scene.add(new THREE.HemisphereLight('#eaf6ff', '#3f6b2a', 1.1));
-const sun = new THREE.DirectionalLight('#ffe2b0', 2.6); sun.position.set(-60, 100, 50); scene.add(sun);
-let origin, meter, renderer;
+/* ---------- 3D: a real-scale lawn under the streets, and the world on top (two three.js custom layers) ---------- */
+const scene = new THREE.Scene(), gscene = new THREE.Scene(), cam = new THREE.Camera();
+scene.add(new THREE.HemisphereLight('#d8e8ff', '#56643a', 1.05));
+const SUN = new THREE.Vector3(-70, 95, 55).normalize(); // low afternoon sun from the south-west
+const sun = new THREE.DirectionalLight('#ffe9c8', 3.1); sun.position.copy(SUN).multiplyScalar(100); scene.add(sun);
+let origin, meter, renderer, TX = {};
 const toLocal = (lng, lat) => { const m = ML.MercatorCoordinate.fromLngLat([lng, lat], 0); return new THREE.Vector3((m.x - origin.x) / meter, 0, (m.y - origin.y) / meter); };
-const world3d = {
-  id: 'world3d', type: 'custom', renderingMode: '3d',
-  onAdd(m, gl) {
-    renderer = new THREE.WebGLRenderer({ canvas: m.getCanvas(), context: gl, antialias: true }); renderer.autoClear = false;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .95;
-    scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), .04).texture;
-  },
-  render(gl, args) {
-    if (!origin) return; const matrix = args.defaultProjectionData ? args.defaultProjectionData.mainMatrix : args;
-    const l = new THREE.Matrix4().makeTranslation(origin.x, origin.y, origin.z).scale(new THREE.Vector3(meter, -meter, meter)).multiply(new THREE.Matrix4().makeRotationX(Math.PI / 2));
-    cam.projectionMatrix = new THREE.Matrix4().fromArray(matrix).multiply(l);
-    animate(); renderer.resetState(); renderer.render(scene, cam); map.triggerRepaint();
-  },
+function setCam(args) {
+  const matrix = args.defaultProjectionData ? args.defaultProjectionData.mainMatrix : args;
+  const l = new THREE.Matrix4().makeTranslation(origin.x, origin.y, origin.z).scale(new THREE.Vector3(meter, -meter, meter)).multiply(new THREE.Matrix4().makeRotationX(Math.PI / 2));
+  cam.projectionMatrix = new THREE.Matrix4().fromArray(matrix).multiply(l);
+}
+function initRenderer(m, gl) {
+  if (renderer) return;
+  renderer = new THREE.WebGLRenderer({ canvas: m.getCanvas(), context: gl, antialias: true }); renderer.autoClear = false;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.02;
+  scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), .04).texture;
+  const an = renderer.capabilities.getMaxAnisotropy();
+  TX = { grass: grassTexture(), macro: macroTexture(), facade: facadeTexture(), roof: roofTexture(), tuft: tuftTexture() };
+  Object.values(TX).forEach(t => { t.anisotropy = an; });
+  TX.facade.repeat.set(1 / 4, -1 / 3.4); TX.facade.offset.set(0, 1 / 3.4); // extrude side uvs run v = 1 - height TX.roof.repeat.set(1 / 6, 1 / 6);
+  buildGround();
+}
+const ground3d = {
+  id: 'ground3d', type: 'custom', renderingMode: '3d', onAdd: initRenderer,
+  render(gl, args) { if (!origin) return; setCam(args); renderer.resetState(); renderer.clear(false, true, false); renderer.render(gscene, cam); renderer.clear(false, true, false); },
 };
+const world3d = {
+  id: 'world3d', type: 'custom', renderingMode: '3d', onAdd: initRenderer,
+  render(gl, args) { if (!origin) return; setCam(args); animate(); renderer.resetState(); renderer.render(scene, cam); map.triggerRepaint(); },
+};
+// the lawn: close-up blade texture every 3.2 m, broken up by two octaves of soft patches and dry yellow spots, so it never looks tiled
+function buildGround() {
+  const geo = new THREE.PlaneGeometry(7000, 7000); geo.rotateX(-Math.PI / 2);
+  const m = new THREE.ShaderMaterial({
+    uniforms: { d: { value: TX.grass }, mc: { value: TX.macro }, far: { value: new THREE.Color('#55782f') } }, depthWrite: false,
+    vertexShader: 'varying vec2 w; void main(){ w = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+    fragmentShader: `uniform sampler2D d, mc; uniform vec3 far; varying vec2 w;
+      void main(){
+        vec3 c = texture2D(d, w / 3.2).rgb;
+        vec3 c2 = texture2D(d, w / 7.9 + .37).rgb; c = mix(c, c2, .35);
+        vec4 a = texture2D(mc, w / 190.), b = texture2D(mc, w / 41. + .21);
+        c *= .78 + .5 * a.r + .28 * b.b;
+        c = mix(c, c * vec3(1.28, 1.15, .62), smoothstep(.35, .8, a.g) * .6);
+        c = mix(c, far, smoothstep(1300., 2600., length(w)));
+        gl_FragColor = vec4(c, 1.);
+      }`,
+  });
+  GROUND = new THREE.Mesh(geo, m); gscene.add(GROUND);
+}
+// soft cast shadows on the lawn. They share one depth so overlaps never get darker than a single shadow.
+const SHADOW = new THREE.MeshBasicMaterial({ color: '#0e1d07', transparent: true, opacity: .34, depthWrite: true, depthFunc: THREE.LessDepth, side: THREE.DoubleSide });
+let GROUND;
 
 /* ---------- mission content: the real cafés of the district ---------- */
 const PALETTE = [['#7B4A2E', '#F3D9B1'], ['#E8588A', '#FFE1EC'], ['#D9481E', '#FFE6B8'], ['#2F7D4F', '#F6E7C4'], ['#F2A515', '#FFF4CF'], ['#4B6FD6', '#E4EBFF'], ['#8b5cc7', '#EFE4FF'], ['#0E8C8C', '#D9F4F1']];
@@ -143,57 +178,98 @@ function pickCafes() {
 
 function buildWorld() {
   const T0 = performance.now(), lap = n => { (window.__t = window.__t || {})[n] = Math.round(performance.now() - T0); };
-  world.clear(); const G = geoIndex(); lap('index');
+  world.clear(); gscene.children.filter(m => m !== GROUND).forEach(m => gscene.remove(m)); const G = geoIndex(); lap('index');
   CAFES = pickCafes(); lap('cafes');
   CAFES.forEach(c => { const g = cafeModel(c); g.position.copy(c.pos); g.rotation.y = R(-.4, .4); world.add(g); c.group = g; });
-  // trees: dense in parks, scattered along the streets, never inside a building or on a road
+  // trees: dense in parks, lining the streets, never inside a building or on a road
   const pts = [];
-  G.greens.forEach(r => { const b = G.bbox(r), area = (b.x1 - b.x0) * (b.z1 - b.z0), n = Math.min(300, area / 140); for (let i = 0; i < n; i++) { const p = new THREE.Vector3(R(b.x0, b.x1), 0, R(b.z0, b.z1)); if (Math.hypot(p.x, p.z) < 1000 && G.inside(p, r) && G.roadDist(p) > 7 && !G.inBuilding(p)) pts.push(p); } });
-  for (let i = 0; i < 9000 && pts.length < 2600; i++) { const a = R(0, 6.28), d = Math.sqrt(rand()) * 1000, p = new THREE.Vector3(Math.cos(a) * d, 0, Math.sin(a) * d), rd = G.roadDist(p); if (rd < 8 || rd > 26 || G.inBuilding(p, 3)) continue; pts.push(p); }
+  G.greens.forEach(r => { const b = G.bbox(r), area = (b.x1 - b.x0) * (b.z1 - b.z0), n = Math.min(320, area / 120); for (let i = 0; i < n; i++) { const p = new THREE.Vector3(R(b.x0, b.x1), 0, R(b.z0, b.z1)); if (Math.hypot(p.x, p.z) < 1050 && G.inside(p, r) && G.roadDist(p) > 7 && !G.inBuilding(p)) pts.push(p); } });
+  for (let i = 0; i < 11000 && pts.length < 3000; i++) { const a = R(0, 6.28), d = Math.sqrt(rand()) * 1050, p = new THREE.Vector3(Math.cos(a) * d, 0, Math.sin(a) * d), rd = G.roadDist(p); if (rd < 9 || rd > 24 || G.inBuilding(p, 3)) continue; pts.push(p); }
   const keep = pts.filter(p => CAFES.every(c => p.distanceTo(c.pos) > 46));
-  const pine = keep.filter((_, i) => i % 3), round = keep.filter((_, i) => !(i % 3)), palm = round.filter((_, i) => i % 2), bushy = round.filter((_, i) => !(i % 2)), o = new THREE.Object3D();
-  const inst = (geo, m, list, y, sc, flat) => { const im = new THREE.InstancedMesh(geo, m, list.length); list.forEach((p, i) => { const s = sc * (.85 + (i * 7 % 6) * .07); o.position.set(p.x + (flat ? 2 : 0), flat ? .08 : y * s, p.z + (flat ? 2 : 0)); o.rotation.set(flat ? -Math.PI / 2 : 0, flat ? 0 : i, 0); o.scale.setScalar(s); o.updateMatrix(); im.setMatrixAt(i, o.matrix); }); world.add(im); return im; };
-  const T = 3;
-  inst(new THREE.CircleGeometry(2.2, 10), new THREE.MeshBasicMaterial({ color: '#1d3a12', transparent: true, opacity: .22, depthWrite: false }), keep, 0, T, true); // soft shadows under the trees
-  inst(new THREE.CylinderGeometry(.28, .38, 2, 6), mat('#6e4527'), pine.concat(bushy), 1, T);
-  inst(new THREE.ConeGeometry(1.9, 3.6, 7), mat('#1f6e3a'), pine, 2.9, T); inst(new THREE.ConeGeometry(1.5, 3, 7), mat('#2a8044'), pine, 4.4, T); inst(new THREE.ConeGeometry(1.05, 2.3, 7), mat('#1a5f33'), pine, 5.7, T);
-  [['#3b8f3a', 0], ['#58a83c', 1], ['#7db43f', 2]].forEach(([c, k]) => inst(new THREE.IcosahedronGeometry(2.1, 0), mat(c), bushy.filter((_, i) => i % 3 === k), 3.3, T));
-  // palms, a nod to Riyadh: a tall trunk and a star of leaves
-  inst(new THREE.CylinderGeometry(.22, .32, 6, 6), mat('#9a6a3c'), palm, 3, T);
-  for (let k = 0; k < 6; k++) { const leaf = new THREE.ConeGeometry(.55, 3.4, 4); leaf.rotateZ(Math.PI / 2.4); leaf.translate(1.5, 0, 0); leaf.rotateY(k / 6 * Math.PI * 2); inst(leaf, mat(k % 2 ? '#2f8a3a' : '#43a046'), palm, 6.1, T); }
-  // bushes and flowers along the pavements
-  const small = []; for (let i = 0; i < 5000 && small.length < 1400; i++) { const a = R(0, 6.28), d = Math.sqrt(rand()) * 800, p = new THREE.Vector3(Math.cos(a) * d, 0, Math.sin(a) * d), rd = G.roadDist(p); if (rd < 6 || rd > 13 || G.inBuilding(p, 1)) continue; small.push(p); }
-  inst(new THREE.IcosahedronGeometry(1, 0), mat('#3f8a35'), small.filter((_, i) => i % 2), .5, 2);
-  ['#ffd23f', '#ff7eb0', '#ffffff', '#b48ae6'].forEach((c, k) => inst(new THREE.SphereGeometry(.4, 6, 4), mat(c, { emissive: c, emissiveIntensity: .2 }), small.filter((_, i) => i % 8 === k * 2), .4, 2));
+  const palms = keep.filter((_, i) => i % 5 < 2), trees = keep.filter((_, i) => i % 5 >= 2), o = new THREE.Object3D(), col = new THREE.Color();
+  const inst = (geo, m, list, opt = {}) => {
+    const im = new THREE.InstancedMesh(geo, m, list.length);
+    list.forEach((p, i) => { const sc = (opt.s || 1) * (.8 + ((i * 7919) % 13) / 13 * .45), q = opt.at ? opt.at(p, sc) : p;
+      o.position.set(q.x, q.y || 0, q.z); o.rotation.set(opt.flat ? -Math.PI / 2 : 0, opt.flat ? 0 : i * 2.39, 0); o.scale.setScalar(sc); o.updateMatrix(); im.setMatrixAt(i, o.matrix);
+      if (opt.tint) { col.set(opt.tint[i % opt.tint.length]).offsetHSL(0, 0, (((i * 31) % 9) - 4) * .012); im.setColorAt(i, col); } });
+    (opt.into || world).add(im); return im; };
+  const sx = -SUN.x / SUN.y, sz = -SUN.z / SUN.y; // where a shadow falls, per metre of height
+  // shadows of trees and palms, stretched away from the sun
+  inst(new THREE.CircleGeometry(1, 12), SHADOW, trees, { s: 4.4, flat: true, into: gscene, at: (p, k) => ({ x: p.x + sx * 5 * k / 4.4, y: .04, z: p.z + sz * 5 * k / 4.4 }) });
+  inst(new THREE.CircleGeometry(1, 12), SHADOW, palms, { s: 3.6, flat: true, into: gscene, at: (p, k) => ({ x: p.x + sx * 8 * k / 3.6, y: .04, z: p.z + sz * 8 * k / 3.6 }) });
+  // broadleaf trees: a lumpy crown of three clusters on a trunk
+  const crown = mergeGeos([[2.6, 0, 3.6, 0], [1.9, 1.5, 3.0, .7], [2.0, -1.2, 3.2, -1], [1.7, .2, 4.8, .3]].map(([r, x, y, z]) => { const g = new THREE.IcosahedronGeometry(r, 1); g.translate(x, y + 1.5, z); return g; }));
+  inst(new THREE.CylinderGeometry(.22, .4, 4.4, 7).translate(0, 2.2, 0), mat('#5b4330', { roughness: 1 }), trees, { s: 1.1 });
+  inst(crown, mat('#ffffff', { roughness: .95 }), trees, { s: 1.1, tint: ['#3d6a26', '#4a7a2d', '#335c20', '#557f30', '#406f2a'] });
+  // date palms: a ringed, slightly leaning trunk and a crown of drooping fronds
+  inst(new THREE.CylinderGeometry(.26, .4, 8, 8, 6).translate(0, 4, 0), mat('#8a6b48', { roughness: 1 }), palms, { s: 1 });
+  inst(palmCrown(), mat('#ffffff', { roughness: .8, flatShading: false, side: THREE.DoubleSide }), palms, { at: p => ({ x: p.x, y: 8, z: p.z }), tint: ['#4f7d2c', '#5a8632', '#46712a', '#6a8c3a'] });
+  // grass tufts and low shrubs: parks, verges, and the open ground between houses
+  const tufts = [];
+  for (let i = 0; i < 4200 && tufts.length < 22000; i++) { const a = R(0, 6.28), d = Math.sqrt(rand()) * 800, c = new THREE.Vector3(Math.cos(a) * d, 0, Math.sin(a) * d), rd = G.roadDist(c); if (rd < 8 || G.inBuilding(c, 1)) continue;
+    for (let k = 0; k < 7; k++) { const p = new THREE.Vector3(c.x + R(-5, 5), 0, c.z + R(-5, 5)); if (G.roadDist(p) > 7) tufts.push(p); } }
+  const tuftGeo = mergeGeos([0, Math.PI / 3, -Math.PI / 3].map(r => new THREE.PlaneGeometry(1.6, 1.1).translate(0, .55, 0).rotateY(r)), true);
+  inst(tuftGeo, new THREE.MeshStandardMaterial({ map: TX.tuft, alphaTest: .45, side: THREE.DoubleSide, roughness: 1 }), tufts.filter(p => CAFES.every(c => p.distanceTo(c.pos) > 40)), { s: 1.4, tint: ['#ffffff', '#e6f0d0', '#d8e6b8', '#f2ecc8'] });
+  const shrubs = tufts.filter((_, i) => i % 9 === 0);
+  inst(new THREE.IcosahedronGeometry(.9, 1).scale(1, .7, 1).translate(0, .5, 0), mat('#ffffff', { roughness: 1 }), shrubs, { s: 1.3, tint: ['#3b6324', '#476f2a', '#56772f'] });
+  ['#e9d44a', '#e27aa6', '#f2f0ea'].forEach((c, k) => inst(new THREE.SphereGeometry(.16, 5, 3), mat(c), tufts.filter((_, i) => i % 23 === k), { at: p => ({ x: p.x + .4, y: .9, z: p.z }) }));
   lap('trees'); buildHouses(G.blds); lap('houses');
   paintKeys();
 }
-// the real building footprints, raised as toy houses: pastel walls, a coloured roof with an overhang
-const WALLS = ['#fbe7c2', '#f6d9b4', '#ffe7cf', '#f3ecdf', '#f7dfc9', '#fdeec4'], ROOFS = ['#d36a45', '#c45a3c', '#dd8a52', '#e3a35f', '#b9614a', '#d36a45', '#7d9fb0', '#a678c9'];
+// merge a few geometries into one (positions + normals, and uvs when asked)
+function mergeGeos(list, uv) {
+  const P = [], U = []; list.forEach(g => { g = g.index ? g.toNonIndexed() : g; P.push(...g.attributes.position.array); if (uv) U.push(...g.attributes.uv.array); });
+  const out = new THREE.BufferGeometry(); out.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); if (uv) out.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); out.computeVertexNormals(); return out;
+}
+function palmCrown() {
+  const fronds = [];
+  for (let k = 0; k < 14; k++) {
+    const g = new THREE.PlaneGeometry(4.6, .9, 10, 2); g.rotateX(-Math.PI / 2); const p = g.attributes.position, up = k % 2 ? .9 : .2;
+    for (let i = 0; i < p.count; i++) { const x = p.getX(i) + 2.3, t = x / 4.6, z = p.getZ(i) * (1 - t * .75); p.setXYZ(i, x, up + x * .5 - t * t * 3.4 - Math.abs(z) * .5, z); }
+    g.rotateY(k / 14 * Math.PI * 2 + (k % 3) * .15); fronds.push(g);
+  }
+  return mergeGeos(fronds);
+}
+// the real building footprints, raised as Riyadh villas and blocks: sand-coloured walls with windows, flat roofs with a parapet,
+// water tanks on the roof, and a cast shadow on the lawn
+const WALLS = ['#efe3cb', '#e7d6b6', '#f3ece0', '#dcc7a2', '#eadbc0', '#d8c3a0', '#f1e6d2', '#cbb58f'];
 function buildHouses(feats) {
-  const seen = new Set(), pos = [], col = [], c = new THREE.Color(), RADIUS = 1100;
-  const addGeo = (geo, wall, roof) => { const g = geo.index ? geo.toNonIndexed() : geo, p = g.attributes.position, n = g.attributes.normal;
-    for (let i = 0; i < p.count; i++) { pos.push(p.getX(i), p.getY(i), p.getZ(i)); c.set(n.getY(i) > .5 ? roof : wall); col.push(c.r, c.g, c.b); } };
+  const seen = new Set(), W = { p: [], u: [], c: [] }, Rf = { p: [], u: [], c: [] }, SH = [], tanks = [], c = new THREE.Color(), RADIUS = 1100;
+  const sx = -SUN.x / SUN.y, sz = -SUN.z / SUN.y;
+  const add = (geo, pick) => { const g = geo.index ? geo.toNonIndexed() : geo, p = g.attributes.position, n = g.attributes.normal, uv = g.attributes.uv;
+    for (let i = 0; i < p.count; i += 3) { const ny = n.getY(i), dst = pick(ny); if (!dst) continue;
+      for (let j = i; j < i + 3; j++) { dst.T.p.push(p.getX(j), p.getY(j), p.getZ(j)); dst.T.u.push(uv.getX(j), uv.getY(j)); c.set(dst.col); dst.T.c.push(c.r, c.g, c.b); } } };
   for (const f of feats) {
     const g = f.geometry, rings = g.type === 'Polygon' ? [g.coordinates[0]] : g.type === 'MultiPolygon' ? g.coordinates.map(q => q[0]) : [];
     for (const r of rings) {
-      const pts = r.map(([x, y]) => toLocal(x, y)); if (pts.length < 4) continue;
+      const pts = r.map(([x, y]) => toLocal(x, y)); if (pts.length < 4) continue; pts.pop();
       let cx = 0, cz = 0; pts.forEach(p => { cx += p.x; cz += p.z; }); cx /= pts.length; cz /= pts.length;
       if (Math.hypot(cx, cz) > RADIUS) continue;
       if (CAFES.some(k => k.pos && Math.hypot(k.pos.x - cx, k.pos.z - cz) < 30)) continue;
       const key = Math.round(cx) + ',' + Math.round(cz); if (seen.has(key)) continue; seen.add(key);
-      const h = Math.min(22, Math.max(5, +(f.properties.render_height || 7))) * 1.1, hash = Math.abs(Math.round(cx * 7 + cz * 13));
-      const wall = WALLS[hash % WALLS.length], roof = ROOFS[(hash >> 3) % ROOFS.length]; // mostly warm terracotta, a few blue and lilac roofs
-      const shape = new THREE.Shape(pts.map(p => new THREE.Vector2(p.x, -p.z)));
-      const body = new THREE.ExtrudeGeometry(shape, { depth: h, bevelEnabled: false }); body.rotateX(-Math.PI / 2); addGeo(body, wall, roof);
-      // roof slab with a small overhang, so each house reads as a toy block with a coloured lid
-      const grow = pts.map(p => new THREE.Vector2(cx + (p.x - cx) * 1.06, -(cz + (p.z - cz) * 1.06)));
-      const lid = new THREE.ExtrudeGeometry(new THREE.Shape(grow), { depth: 1.2, bevelEnabled: false }); lid.rotateX(-Math.PI / 2); lid.translate(0, h, 0); addGeo(lid, roof, roof);
-      if (hash % 3 === 0) { const ch = new THREE.BoxGeometry(1.6, 3, 1.6); ch.translate(cx + 2, h + 2.2, cz); addGeo(ch, '#b6553a', '#8a3a24'); }
+      const hash = Math.abs(Math.round(cx * 7 + cz * 13)), h = Math.min(30, Math.max(6.8, +(f.properties.render_height || 7.5))), wall = WALLS[hash % WALLS.length];
+      const roofCol = new THREE.Color(wall).lerp(new THREE.Color('#ffffff'), .25).getStyle();
+      const v2 = pts.map(p => new THREE.Vector2(p.x, -p.z));
+      const body = new THREE.ExtrudeGeometry(new THREE.Shape(v2), { depth: h, bevelEnabled: false }); body.rotateX(-Math.PI / 2);
+      add(body, ny => ny > .5 ? { T: Rf, col: roofCol } : ny < -.5 ? null : { T: W, col: wall });
+      // parapet around the flat roof
+      let rad = 0; pts.forEach(p => { rad += Math.hypot(p.x - cx, p.z - cz); }); rad /= pts.length;
+      if (rad > 2.5) { const k = 1 - .45 / rad, sh = new THREE.Shape(v2); sh.holes.push(new THREE.Path(v2.map(v => new THREE.Vector2(cx + (v.x - cx) * k, -cz + (v.y + cz) * k))));
+        const par = new THREE.ExtrudeGeometry(sh, { depth: 1, bevelEnabled: false }); par.rotateX(-Math.PI / 2); par.translate(0, h, 0); add(par, ny => ny < -.5 ? null : { T: Rf, col: wall }); }
+      if (rad > 4 && hash % 5 < 3) tanks.push(new THREE.Vector3(cx + (hash % 3 - 1) * rad * .3, h, cz + ((hash >> 2) % 3 - 1) * rad * .3));
+      // shadow: the footprint swept away from the sun, in a few steps
+      const tri = THREE.ShapeUtils.triangulateShape(v2, []);
+      for (const t of [0, .2, .4, .6, .8, 1]) { const ox = sx * h * t, oz = sz * h * t; tri.forEach(([a, b, d]) => [a, b, d].forEach(q => SH.push(pts[q].x + ox, .05, pts[q].z + oz))); }
     }
   }
-  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.computeVertexNormals();
-  world.add(new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: .85 })));
+  const mesh = (T, map) => { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(T.p, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(T.u, 2)); geo.setAttribute('color', new THREE.Float32BufferAttribute(T.c, 3)); geo.computeVertexNormals();
+    world.add(new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map, vertexColors: true, roughness: .92, flatShading: true }))); };
+  mesh(W, TX.facade); mesh(Rf, TX.roof);
+  const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(SH, 3)); gscene.add(new THREE.Mesh(sg, SHADOW));
+  // rooftop water tanks and AC units, a familiar sight on Riyadh roofs
+  const o = new THREE.Object3D(), put = (geo, m, list, dx) => { const im = new THREE.InstancedMesh(geo, m, list.length); list.forEach((p, i) => { o.position.set(p.x + dx, p.y, p.z); o.rotation.y = i; o.updateMatrix(); im.setMatrixAt(i, o.matrix); }); world.add(im); };
+  put(new THREE.CylinderGeometry(.75, .75, 1.5, 12).translate(0, .75, 0), mat('#f4f4f2', { flatShading: false, roughness: .5 }), tanks, 0);
+  put(new THREE.BoxGeometry(1.2, .8, .9).translate(0, .4, 0), mat('#a9adb1', { roughness: .6 }), tanks, 2.2);
 }
 const toLngLat = p => new ML.MercatorCoordinate(origin.x + p.x * meter, origin.y + p.z * meter, 0).toLngLat();
 
@@ -245,6 +321,14 @@ $('cBtn').onclick = () => {
 let toastT; function toast(a, b) { const t = $('toast'); t.innerHTML = a + (b ? `<small>${b}</small>` : ''); t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 1700); }
 const distM = (a, b) => { const R0 = 6371e3, r = x => x * Math.PI / 180, dLat = r(b[1] - a[1]), dLng = r(b[0] - a[0]), h = Math.sin(dLat / 2) ** 2 + Math.cos(r(a[1])) * Math.cos(r(b[1])) * Math.sin(dLng / 2) ** 2; return 2 * R0 * Math.asin(Math.sqrt(h)); };
 
+/* ---------- game compass (top strip) ---------- */
+const cmp = $('cmp'), PX = 3.2;
+{ let h = ''; const L = { 0: 'N', 45: 'NE', 90: 'E', 135: 'SE', 180: 'S', 225: 'SW', 270: 'W', 315: 'NW' };
+  for (let d = -360; d <= 720; d += 15) { const n = ((d % 360) + 360) % 360; h += `<span style="left:${(d + 360) * PX}px" class="${L[n] !== undefined ? 'big' : ''}${n === 0 ? ' n' : ''}">${L[n] !== undefined ? L[n] : n}</span>`; }
+  cmp.innerHTML = h; }
+const paintCompass = () => { const b = ((map.getBearing() % 360) + 360) % 360; cmp.style.transform = `translateX(${-(b + 360) * PX}px)`; $('deg').textContent = Math.round(b) + '°'; };
+map.on('rotate', paintCompass); map.on('load', paintCompass);
+
 /* ---------- live location: only when the user asks for it ---------- */
 let youMarker;
 function showYou(ll) {
@@ -272,7 +356,7 @@ map.on('dragstart', () => { S.follow = false; $('fGps').classList.remove('live')
 
 /* ---------- start: drop from the sky onto Al Muruj ---------- */
 let mapReady = false, pending = null;
-map.on('load', () => { mapReady = true; map.addLayer(world3d); if (pending) begin(...pending); });
+map.on('load', () => { mapReady = true; map.addLayer(ground3d, 'sand'); map.addLayer(world3d); if (pending) begin(...pending); });
 function begin(center, keepYou) {
   if (!mapReady) { pending = [center, keepYou]; return; } pending = null;
   closeCard(); S.center = center; S.keys = 1; origin = ML.MercatorCoordinate.fromLngLat(center, 0); meter = origin.meterInMercatorCoordinateUnits();

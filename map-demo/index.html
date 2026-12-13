@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Koinz · Mission map (demo)</title>
+<link href="https://api.fontshare.com/v2/css?f[]=satoshi@500,700,900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<style>
+  :root{--o:#FF8A00;--ink:#1d1726;--pu:#4b1c78}
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;overflow:hidden;background:#bfe3f0;font-family:Satoshi,"DM Sans",system-ui,sans-serif;color:var(--ink)}
+  canvas#world{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+  /* top HUD */
+  .hud{position:fixed;left:0;right:0;top:0;padding:max(14px,env(safe-area-inset-top)) 14px 0;display:flex;gap:10px;align-items:flex-start;pointer-events:none;z-index:5;opacity:0;transform:translateY(-12px);transition:.6s}
+  .hud.on{opacity:1;transform:none}
+  .mission{pointer-events:auto;flex:1;max-width:420px;display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.92);backdrop-filter:blur(8px);border-radius:20px;padding:8px 14px 8px 8px;box-shadow:0 8px 24px rgba(30,20,50,.18)}
+  .mission img{width:42px;height:42px;object-fit:contain}
+  .mission b{display:block;font-size:15px}.mission small{font-size:12px;color:#6b6476}
+  .keys{margin-left:auto;display:flex;gap:6px}
+  .keys i{width:26px;height:26px;border-radius:50%;background:#e9e4ef;display:grid;place-items:center;transition:.4s}
+  .keys i img{width:16px;opacity:.35;filter:grayscale(1);transition:.4s}
+  .keys i.on{background:#FFE4BF;transform:scale(1.08)}.keys i.on img{opacity:1;filter:none}
+  .mini{pointer-events:auto;width:96px;height:96px;border-radius:50%;background:rgba(255,255,255,.92);box-shadow:0 8px 24px rgba(30,20,50,.18);padding:5px;flex:none}
+  .mini canvas{width:100%;height:100%;border-radius:50%;display:block}
+  /* hint + card */
+  .hint{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:var(--ink);color:#fff;font-weight:700;font-size:14px;padding:12px 18px;border-radius:30px;opacity:0;transition:.5s;z-index:5;white-space:nowrap;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+  .hint.on{opacity:1;transform:translate(-50%,0)}
+  .card{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));width:min(420px,calc(100% - 24px));transform:translate(-50%,130%);transition:transform .5s cubic-bezier(.2,.9,.25,1.1);background:#fff;border-radius:26px;padding:16px;z-index:6;box-shadow:0 20px 50px rgba(30,20,50,.3)}
+  .card.on{transform:translate(-50%,0)}
+  .card .row{display:flex;gap:12px;align-items:center}
+  .card .logo{width:56px;height:56px;border-radius:16px;display:grid;place-items:center;font-size:28px;flex:none}
+  .card h3{font-size:19px;font-weight:900}.card p{font-size:13px;color:#6b6476;margin-top:2px}
+  .card .x{margin-left:auto;width:32px;height:32px;border-radius:50%;border:0;background:#f2eef6;font-size:16px;cursor:pointer;align-self:flex-start}
+  .tag{display:inline-flex;align-items:center;gap:6px;margin-top:12px;background:#FFF1DC;color:#B86400;font-weight:700;font-size:12px;padding:6px 10px;border-radius:20px}
+  .tag img{width:14px}
+  .tag.done{background:#E3F6E8;color:#1F8A4C}
+  .card .btn{margin-top:14px;width:100%;height:48px;border:0;border-radius:14px;background:var(--o);color:#fff;font:700 16px Satoshi,"DM Sans",sans-serif;cursor:pointer}
+  .card .btn[disabled]{background:#d9d4df}
+  .toast{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%) scale(.7);opacity:0;background:rgba(29,23,38,.92);color:#fff;font-weight:900;font-size:22px;padding:16px 24px;border-radius:20px;z-index:7;transition:.35s;text-align:center}
+  .toast small{display:block;font-weight:500;font-size:13px;opacity:.75;margin-top:4px}
+  .toast.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+  .demo{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));font-size:11px;font-weight:700;color:rgba(29,23,38,.55);z-index:4;letter-spacing:.06em}
+  .loading{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(#cfeaf5,#f6efe4);z-index:9;transition:opacity .8s}
+  .loading.off{opacity:0;pointer-events:none}
+  .loading img{width:84px;animation:spin 1.2s linear infinite}
+  @keyframes spin{to{transform:rotateY(360deg)}}
+</style>
+</head>
+<body>
+<canvas id="world"></canvas>
+
+<div class="hud" id="hud">
+  <div class="mission">
+    <img src="/assets/cage-0.webp" alt="" id="hudCage">
+    <div><b>Free Koinz</b><small id="hudSub">Order from 3 new cafés</small></div>
+    <div class="keys" id="keys"><i><img src="/assets/key-gold.webp" alt=""></i><i><img src="/assets/key-gold.webp" alt=""></i><i><img src="/assets/key-gold.webp" alt=""></i></div>
+  </div>
+  <div class="mini"><canvas id="mini" width="192" height="192"></canvas></div>
+</div>
+
+<div class="hint" id="hint">Tap a café with a key above it</div>
+
+<div class="card" id="card">
+  <div class="row">
+    <div class="logo" id="cLogo"></div>
+    <div><h3 id="cName"></h3><p id="cMeta"></p></div>
+    <button class="x" id="cClose" aria-label="Close">✕</button>
+  </div>
+  <div class="tag" id="cTag"><img src="/assets/key-gold.webp" alt=""><span>New for you · earns a key</span></div>
+  <button class="btn" id="cBtn">Order here · get a key</button>
+</div>
+
+<div class="toast" id="toast"></div>
+<div class="demo">DEMO · MAP CONCEPT</div>
+<div class="loading" id="loading"><img src="/case-study/assets/coin.svg" alt=""></div>
+
+<script src="/faces.js"></script>
+<script type="importmap">{"imports":{"three":"/map-demo/vendor/three.module.min.js"}}</script>
+<script type="module" src="/map-demo/map.js"></script>
+</body>
+</html>

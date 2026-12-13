@@ -33,11 +33,8 @@ const style = {
       paint: { 'line-color': '#c99a5c', 'line-width': ['interpolate', ['linear'], ['zoom'], 15.5, 1.5, 18, 5], 'line-dasharray': [.4, 3] } },
     { id: 'path', type: 'line', source: 'omt', 'source-layer': 'transportation', filter: ['in', 'class', 'path', 'track'], paint: { 'line-color': '#e9cf98', 'line-width': ['interpolate', ['linear'], ['zoom'], 14, 1, 18, 6], 'line-dasharray': [1.5, 1] } },
     // buildings: toy houses in warm pastels, each one a different colour
-    { id: 'buildings', type: 'fill-extrusion', source: 'omt', 'source-layer': 'building', minzoom: 14,
-      paint: { 'fill-extrusion-color': ['match', ['%', ['to-number', ['id'], 0], 7], 0, '#fbe7c2', 1, '#f6c9a0', 2, '#ffd9b8', 3, '#e8eef9', 4, '#f3d6e4', 5, '#fde3a7', '#dfe9cf'],
-        'fill-extrusion-height': ['interpolate', ['linear'], ['zoom'], 14, 0, 15, ['min', 24, ['coalesce', ['get', 'render_height'], 8]]],
-        'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0], 'fill-extrusion-opacity': .96, 'fill-extrusion-vertical-gradient': true } },
-    { id: 'roof-trim', type: 'line', source: 'omt', 'source-layer': 'building', minzoom: 16, paint: { 'line-color': '#c8401e', 'line-width': 1, 'line-opacity': .35 } },
+    // far away: flat roofs; near the player the toy houses are built in 3D (see buildHouses)
+    { id: 'buildings', type: 'fill', source: 'omt', 'source-layer': 'building', paint: { 'fill-color': '#d9a46a', 'fill-opacity': .85 } },
     { id: 'street-names', type: 'symbol', source: 'omt', 'source-layer': 'transportation_name', minzoom: 15,
       layout: { 'symbol-placement': 'line', 'text-field': NAME, 'text-font': ['Noto Sans Bold'], 'text-size': 12, 'text-max-angle': 30 },
       paint: { 'text-color': '#6b4423', 'text-halo-color': '#f7e3b6', 'text-halo-width': 2 } },
@@ -80,7 +77,7 @@ const CAFES = [
   { name: 'Kabsa House', kind: 'Saudi · Rice', emoji: '🍛', color: '#2F7D4F', accent: '#F6E7C4', roof: 'pot', key: false, at: [3.75, 1] },
   { name: 'Juice Oasis', kind: 'Fresh juice', emoji: '🍹', color: '#F2A515', accent: '#FFF4CF', roof: 'glass', key: true, at: [5, 1] },
 ];
-const SCALE = 3.2, world = new THREE.Group(); scene.add(world);
+const SCALE = 5, world = new THREE.Group(); scene.add(world);
 const S = { keys: 1, center: RIYADH, you: null, follow: false, watch: null };
 
 function cafeModel(c) {
@@ -115,7 +112,7 @@ function geoIndex() {
   const pb = polys.map(r => ({ r, b: bbox(r) }));
   const inBuilding = (p, pad = 0) => pb.some(({ r, b }) => p.x > b.x0 - pad && p.x < b.x1 + pad && p.z > b.z0 - pad && p.z < b.z1 + pad && (pad ? true : inside(p, r)));
   const roadDist = p => { let m = 1e9; for (const [a, b] of segs) { const dx = b.x - a.x, dz = b.z - a.z, L = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.z - a.z) * dz) / L)), x = a.x + dx * t - p.x, z = a.z + dz * t - p.z, d = x * x + z * z; if (d < m) m = d; } return Math.sqrt(m); };
-  return { inBuilding, roadDist, greens, inside, bbox };
+  return { inBuilding, roadDist, greens, inside, bbox, blds };
 }
 
 function buildWorld() {
@@ -123,22 +120,22 @@ function buildWorld() {
   // a free spot near a target: off the buildings, close to a road
   const spot = (x, z, clear) => { for (let r = 0; r < 160; r += 8) for (let a = 0; a < 6.28; a += .5) { const p = new THREE.Vector3(x + Math.cos(a) * r, 0, z + Math.sin(a) * r); if (!G.inBuilding(p, clear) && G.roadDist(p) < 45 && G.roadDist(p) > clear * .7) return p; } return new THREE.Vector3(x, 0, z); };
   // Koinz in his cage, a short walk away
-  const cp = spot(70, -110, 26); const plaza = new THREE.Group(); plaza.position.copy(cp); world.add(plaza); S.cage = cp;
+  const cp = spot(80, -140, 40); const plaza = new THREE.Group(); plaza.position.copy(cp); world.add(plaza); S.cage = cp;
   const p1 = new THREE.Mesh(new THREE.CylinderGeometry(12, 13, .5, 40), mat('#d8bf8e', { roughness: 1 })); p1.position.y = .25; plaza.add(p1);
   const p2 = new THREE.Mesh(new THREE.CylinderGeometry(5.6, 6.4, 1.6, 8), mat('#8b5cc7')); p2.position.y = 1.2; plaza.add(p2);
   for (let i = 0; i < 8; i++) { const a = i / 8 * 6.28, l = new THREE.Mesh(new THREE.CylinderGeometry(.25, .3, 3.6, 6), mat('#6e3fb0')); l.position.set(Math.cos(a) * 10, 1.8, Math.sin(a) * 10); plaza.add(l); const b = new THREE.Mesh(new THREE.SphereGeometry(.5, 10, 8), mat('#fff3c4', { emissive: '#ffcf66', emissiveIntensity: .8 })); b.position.set(Math.cos(a) * 10, 3.8, Math.sin(a) * 10); plaza.add(b); }
   plaza.scale.setScalar(SCALE * .9); cageSprite && plaza.add(cageSprite);
   const glow = glowSprite('rgba(185,120,255,.55)', 30); glow.position.set(0, 10, -1); plaza.add(glow);
   // cafés in a ring around the player, each on a free lot by a road
-  CAFES.forEach((c, i) => { const a = -1.2 + c.at[0], d = 230 + (i % 2) * 120; const p = spot(Math.cos(a) * d, Math.sin(a) * d, 30); const g = cafeModel(c); g.position.copy(p); g.rotation.y = R(-.3, .3); world.add(g); c.group = g; c.pos = p; c.lnglat = toLngLat(p); });
+  CAFES.forEach((c, i) => { const a = -1.2 + c.at[0], d = 260 + (i % 2) * 140; const p = spot(Math.cos(a) * d, Math.sin(a) * d, 45); const g = cafeModel(c); g.position.copy(p); g.rotation.y = R(-.3, .3); world.add(g); c.group = g; c.pos = p; c.lnglat = toLngLat(p); });
   // trees: dense in parks, scattered along the streets, never inside a building or on a road
   const pts = [];
   G.greens.forEach(r => { const b = G.bbox(r), area = (b.x1 - b.x0) * (b.z1 - b.z0), n = Math.min(260, area / 160); for (let i = 0; i < n; i++) { const p = new THREE.Vector3(R(b.x0, b.x1), 0, R(b.z0, b.z1)); if (Math.hypot(p.x, p.z) < 950 && G.inside(p, r) && G.roadDist(p) > 7) pts.push(p); } });
   for (let i = 0; i < 4500 && pts.length < 1800; i++) { const a = R(0, 6.28), d = Math.sqrt(rand()) * 900, p = new THREE.Vector3(Math.cos(a) * d, 0, Math.sin(a) * d), rd = G.roadDist(p); if (rd < 8 || rd > 22 || G.inBuilding(p, 3)) continue; pts.push(p); }
-  const keep = pts.filter(p => CAFES.every(c => p.distanceTo(c.pos) > 34) && p.distanceTo(S.cage) > 46);
+  const keep = pts.filter(p => CAFES.every(c => p.distanceTo(c.pos) > 50) && p.distanceTo(S.cage) > 70);
   const pine = keep.filter((_, i) => i % 3), round = keep.filter((_, i) => !(i % 3)), o = new THREE.Object3D();
   const inst = (geo, m, list, y, sc) => { const im = new THREE.InstancedMesh(geo, m, list.length); list.forEach((p, i) => { const s = sc * (.85 + (i * 7 % 6) * .07); o.position.set(p.x, y * s, p.z); o.rotation.set(0, i, 0); o.scale.setScalar(s); o.updateMatrix(); im.setMatrixAt(i, o.matrix); }); world.add(im); };
-  const T = 2.4; // trees a bit bigger than life, like a game
+  const T = 3; // trees a bit bigger than life, like a game
   inst(new THREE.CylinderGeometry(.28, .38, 2, 6), mat('#6e4527'), keep, 1, T);
   inst(new THREE.ConeGeometry(1.9, 3.6, 7), mat('#1f6e3a'), pine, 2.9, T); inst(new THREE.ConeGeometry(1.5, 3, 7), mat('#2a8044'), pine, 4.4, T); inst(new THREE.ConeGeometry(1.05, 2.3, 7), mat('#1a5f33'), pine, 5.7, T);
   [['#3b8f3a', 0], ['#58a83c', 1], ['#7db43f', 2]].forEach(([c, k]) => inst(new THREE.IcosahedronGeometry(2.1, 0), mat(c), round.filter((_, i) => i % 3 === k), 3.3, T));
@@ -146,7 +143,35 @@ function buildWorld() {
   const small = []; for (let i = 0; i < 3000 && small.length < 900; i++) { const a = R(0, 6.28), d = Math.sqrt(rand()) * 700, p = new THREE.Vector3(Math.cos(a) * d, 0, Math.sin(a) * d), rd = G.roadDist(p); if (rd < 6 || rd > 13 || G.inBuilding(p, 1)) continue; small.push(p); }
   inst(new THREE.IcosahedronGeometry(1, 0), mat('#3f8a35'), small.filter((_, i) => i % 2), .5, 2);
   ['#ffd23f', '#ff7eb0', '#ffffff'].forEach((c, k) => inst(new THREE.SphereGeometry(.4, 6, 4), mat(c, { emissive: c, emissiveIntensity: .2 }), small.filter((_, i) => i % 6 === k * 2), .4, 2));
+  buildHouses(G.blds);
   paintKeys();
+}
+// the real building footprints, raised as toy houses: pastel walls, a coloured roof with an overhang
+const WALLS = ['#fbe7c2', '#f6d2a8', '#ffe1c7', '#eef0f7', '#f7dcc8', '#fde9b8'], ROOFS = ['#c8401e', '#2d7d92', '#d8731f', '#6a43c0', '#b23a3a', '#3f8a46'];
+function buildHouses(feats) {
+  const seen = new Set(), pos = [], col = [], c = new THREE.Color(), RADIUS = 1100;
+  const addGeo = (geo, wall, roof) => { const g = geo.toNonIndexed(), p = g.attributes.position, n = g.attributes.normal;
+    for (let i = 0; i < p.count; i++) { pos.push(p.getX(i), p.getY(i), p.getZ(i)); c.set(n.getY(i) > .5 ? roof : wall); col.push(c.r, c.g, c.b); } };
+  for (const f of feats) {
+    const g = f.geometry, rings = g.type === 'Polygon' ? [g.coordinates[0]] : g.type === 'MultiPolygon' ? g.coordinates.map(q => q[0]) : [];
+    for (const r of rings) {
+      const pts = r.map(([x, y]) => toLocal(x, y)); if (pts.length < 4) continue;
+      let cx = 0, cz = 0; pts.forEach(p => { cx += p.x; cz += p.z; }); cx /= pts.length; cz /= pts.length;
+      if (Math.hypot(cx, cz) > RADIUS) continue;
+      if (CAFES.some(k => k.pos && Math.hypot(k.pos.x - cx, k.pos.z - cz) < 48) || (S.cage && Math.hypot(S.cage.x - cx, S.cage.z - cz) < 60)) continue;
+      const key = Math.round(cx) + ',' + Math.round(cz); if (seen.has(key)) continue; seen.add(key);
+      const h = Math.min(22, Math.max(5, +(f.properties.render_height || 7))) * 1.1, hash = Math.abs(Math.round(cx * 7 + cz * 13));
+      const wall = WALLS[hash % WALLS.length], roof = ROOFS[(hash >> 3) % ROOFS.length];
+      const shape = new THREE.Shape(pts.map(p => new THREE.Vector2(p.x, -p.z)));
+      const body = new THREE.ExtrudeGeometry(shape, { depth: h, bevelEnabled: false }); body.rotateX(-Math.PI / 2); addGeo(body, wall, roof);
+      // roof slab with a small overhang, so each house reads as a toy block with a coloured lid
+      const grow = pts.map(p => new THREE.Vector2(cx + (p.x - cx) * 1.06, -(cz + (p.z - cz) * 1.06)));
+      const lid = new THREE.ExtrudeGeometry(new THREE.Shape(grow), { depth: 1.2, bevelEnabled: false }); lid.rotateX(-Math.PI / 2); lid.translate(0, h, 0); addGeo(lid, roof, roof);
+      if (hash % 3 === 0) { const ch = new THREE.BoxGeometry(1.6, 3, 1.6); ch.translate(cx + 2, h + 2.2, cz); addGeo(ch, '#b6553a', '#8a3a24'); }
+    }
+  }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.computeVertexNormals();
+  world.add(new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: .85 })));
 }
 const toLngLat = p => new ML.MercatorCoordinate(origin.x + p.x * meter, origin.y + p.z * meter, 0).toLngLat();
 

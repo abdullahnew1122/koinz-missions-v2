@@ -44,6 +44,11 @@
   .loading.off{opacity:0;pointer-events:none}
   .loading img{width:84px;animation:spin 1.2s linear infinite}
   @keyframes spin{to{transform:rotateY(360deg)}}
+  body.embed .hud{padding-top:52px;padding-left:66px}
+  body.embed .mission{cursor:pointer;min-width:0}body.embed .mission>div:not(.keys){min-width:0;flex:1}body.embed .mission b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}body.embed .keys{flex:none}
+  body.embed .mini{width:64px;height:64px;padding:4px}
+  body.embed .demo{display:none}
+  body.embed .loading{display:none}
 </style>
 </head>
 <body>

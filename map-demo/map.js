@@ -215,14 +215,11 @@ CAFES.forEach(c => {
   }
   // character on the roof
   const ch = roofCharacter(c.roof, c); ch.position.y = 5.5; ch.scale.setScalar(1.55); g.add(ch); c.char = ch;
-  // floating key or a check
-  if (c.key) {
-    const k = goldKey(); k.position.set(0, 15, 0); k.scale.setScalar(1.9); g.add(k); c.keyObj = k;
+  // floating key and a check: both are built, the mission state decides which one shows
+  { const k = goldKey(); k.position.set(0, 15, 0); k.scale.setScalar(1.9); g.add(k); c.keyObj = k;
     const halo = glowSprite('rgba(255,214,90,.9)', 13); halo.position.set(0, 15, 0); g.add(halo); c.halo = halo;
     const beam = new THREE.Mesh(new THREE.CylinderGeometry(.5, 2.2, 10, 16, 1, true), new THREE.MeshBasicMaterial({ color: '#ffd35a', transparent: true, opacity: .16, depthWrite: false, side: THREE.DoubleSide })); beam.position.y = 10; g.add(beam); c.beam = beam;
-  } else {
-    const done = new THREE.Sprite(new THREE.SpriteMaterial({ map: checkTexture(), depthWrite: false })); done.scale.setScalar(4); done.position.set(0, 13, 0); g.add(done); c.done = done;
-  }
+    const done = new THREE.Sprite(new THREE.SpriteMaterial({ map: checkTexture(), depthWrite: false })); done.scale.setScalar(4); done.position.set(0, 13, 0); g.add(done); c.chk = done; }
   g.userData.cafe = c; scene.add(shadowed(g)); c.group = g; cafeGroups.push(g);
   occupied.push({ x: c.x, z: c.z, r: 14 });
 });
@@ -328,7 +325,19 @@ function flyTo(pos, target, ms, done) { flight = { p0: camera.position.clone(), 
 camera.position.copy(START.pos); controls.target.copy(START.target); camera.lookAt(START.target);
 
 /* ---------- interaction ---------- */
-const S = { keys: 1 }; // Kabsa House is already done
+const Q = new URLSearchParams(location.search), EMBED = Q.has('embed');
+const S = { keys: Q.has('keys') ? Math.max(0, Math.min(3, +Q.get('keys') || 0)) : 1 };
+if (EMBED) document.body.classList.add('embed');
+const toApp = msg => EMBED && parent !== window && parent.postMessage(msg, '*');
+// the mission: (3 - keys) cafés still hold a key, the ones already ordered from show a check, the rest are plain cafés
+const ORDER = ['bean', 'donut', 'burger', 'juice', 'kabsa'];
+function applyState() { const k = Math.min(3, S.keys);
+  ORDER.forEach((id, j) => { const c = CAFES.find(x => x.id === id); c.key = j < 3 - k; c.visited = j >= 3 - k && j < 3;
+    const has = c.keyObj.parent === c.group; c.keyObj.visible = c.halo.visible = c.beam.visible = c.key && has; c.chk.visible = !!c.visited; });
+}
+applyState();
+window.addEventListener('message', e => { const d = e.data || {}; if (d.type === 'koinz-keys' && d.n !== S.keys) { S.keys = d.n; closeCard(); applyState(); paintKeys(); } });
+document.querySelector('.mission').addEventListener('click', () => toApp({ type: 'koinz-progress' }));
 const keyDots = [...$('keys').children]; const paintKeys = () => { keyDots.forEach((k, i) => k.classList.toggle('on', i < S.keys)); $('hudSub').textContent = S.keys >= 3 ? 'Koinz is free 🎉' : `${S.keys} of 3 keys`; };
 paintKeys();
 const ray = new THREE.Raycaster(), ptr = new THREE.Vector2(); let down = null, current = null;
@@ -346,22 +355,23 @@ function openCafe(c) {
   flyTo(target.clone().add(new THREE.Vector3(-c.x * .12, 30 * back, 44 * back)), target.clone().add(new THREE.Vector3(0, 0, portrait() ? 8 : 4)), 1200, () => { controls.enabled = true; });
   $('cLogo').textContent = c.emoji; $('cLogo').style.background = c.accent; $('cName').textContent = c.name;
   $('cMeta').textContent = `${c.kind} · ${(Math.hypot(c.x - you.position.x, c.z - you.position.z) / 30).toFixed(1)} km`;
-  const done = !c.key; $('cTag').classList.toggle('done', done); $('cTag').querySelector('span').textContent = done ? 'Key collected ✓' : 'New for you · earns a key';
-  $('cBtn').disabled = done; $('cBtn').textContent = done ? 'You already got this key' : 'Order here · get a key';
+  const done = !c.key && c.visited, plain = !c.key && !c.visited; $('cTag').style.display = plain ? 'none' : ''; $('cTag').classList.toggle('done', done); $('cTag').querySelector('span').textContent = done ? 'Key collected ✓' : 'New for you · earns a key';
+  $('cBtn').disabled = done; $('cBtn').textContent = done ? 'You already got this key' : plain ? 'Order here' : 'Order here · get a key';
   $('card').classList.add('on');
 }
 function closeCard() { $('card').classList.remove('on'); current = null; }
 $('cClose').onclick = () => { closeCard(); flyTo(HOME.pos, HOME.target, 1100, () => { controls.enabled = true; }); };
 $('cBtn').onclick = () => {
-  const c = current; if (!c || !c.key) return;
-  c.key = false; $('card').classList.remove('on');
+  const c = current; if (!c) return; if (!c.key) { if (!c.visited) { closeCard(); toast('Order placed ✓', 'This café has no key this week'); } return; }
+  c.key = false; c.visited = true; $('card').classList.remove('on');
   // the key lifts off and flies to the cage in the middle
   const k = c.keyObj, from = new THREE.Vector3(); k.getWorldPosition(from); c.group.remove(k); scene.add(k); k.position.copy(from);
   c.halo.visible = false; c.beam.visible = false;
   const to = new THREE.Vector3(0, 12, 0), t0 = performance.now();
   flyTo(new THREE.Vector3(c.x * .55, 52, c.z * .55 + 40), new THREE.Vector3(c.x * .3, 4, c.z * .3), 1100);
   const step = () => { const t = Math.min(1, (performance.now() - t0) / 1400), e = ease(t); k.position.lerpVectors(from, to, e); k.position.y += Math.sin(t * Math.PI) * 14; k.rotation.y += .25; k.scale.setScalar(1.9 * (1 - e * .6));
-    if (t < 1) requestAnimationFrame(step); else { scene.remove(k); S.keys = Math.min(3, S.keys + 1); paintKeys(); const ck = new THREE.Sprite(new THREE.SpriteMaterial({ map: checkTexture(), depthWrite: false })); ck.scale.setScalar(4); ck.position.set(0, 13, 0); c.group.add(ck);
+    if (t < 1) requestAnimationFrame(step); else { scene.remove(k); S.keys = Math.min(3, S.keys + 1); paintKeys(); c.chk.visible = true;
+      if (EMBED) { toApp({ type: 'koinz-key', n: S.keys }); setTimeout(() => flyTo(HOME.pos, HOME.target, 1300, () => { controls.enabled = true; }), 900); return; }
       toast(S.keys >= 3 ? 'All 3 keys! 🎉' : `Key ${S.keys} of 3`, S.keys >= 3 ? 'Koinz is breaking free' : 'Flying to the cage…'); setTimeout(() => flyTo(HOME.pos, HOME.target, 1300, () => { controls.enabled = true; }), 900); } };
   requestAnimationFrame(step);
 };
@@ -406,6 +416,6 @@ window.__map = { scene, camera, controls, renderer, openCafe, CAFES };
 
 // start the drop once the first frame is drawn
 requestAnimationFrame(() => setTimeout(() => {
-  $('loading').classList.add('off');
+  $('loading').classList.add('off'); toApp({ type: 'koinz-map-ready' });
   flyTo(HOME.pos, HOME.target, 3400, () => { controls.enabled = true; $('hud').classList.add('on'); $('hint').classList.add('on'); setTimeout(() => $('hint').classList.remove('on'), 5000); });
 }, 250));

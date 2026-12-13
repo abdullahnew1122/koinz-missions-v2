@@ -231,15 +231,21 @@ const ACT = {
   },
   claim() { SFX.coin(); buzz(30); toast('Your voucher is waiting in Gifts 🎁'); S.done = true; setTimeout(() => show('home', 'fade'), 900); },
   backHome() { S.done = true; show('home', 'fade'); },
-  openMap() { openMap(); },
+  openMap() { openMap(); },  // the Map tab and the map icon open the world the user came with
   mapBack() { if (history.state && history.state.map) history.back(); else show('home', 'fade'); }
 };
 
 /* ---------- the live mission map (same cycle: a new café gives a key) ---------- */
-function openMap() {
+// two worlds share the Map tab: the live map (real streets) and the custom world (a game map we design)
+const WORLDS = { live: ['mapFrame', '/live-map/'], world: ['worldFrame', '/map-demo/'] };
+let mapWorld = 'live';
+function mapFrame() { return $(WORLDS[mapWorld][0]); }
+function openMap(world) {
   if (S.busy) return; buzz(10);
-  const f = $('mapFrame');
-  if (!f.src) { f.src = `/live-map/?embed=1&keys=${S.keys}`; } else f.contentWindow.postMessage({ type: 'koinz-keys', n: S.keys }, '*');
+  if (world) mapWorld = world;
+  Object.entries(WORLDS).forEach(([k, [id]]) => { $(id).style.display = k === mapWorld ? 'block' : 'none'; });
+  const f = mapFrame();
+  if (!f.src) { $('mapLoading').classList.remove('off'); f.src = `${WORLDS[mapWorld][1]}?embed=1&keys=${S.keys}`; } else f.contentWindow.postMessage({ type: 'koinz-keys', n: S.keys }, '*');
   show('mapScr', 'fade');
   if (!(history.state && history.state.map)) history.pushState({ map: 1 }, '');
 }
@@ -247,10 +253,10 @@ function openMap() {
 window.addEventListener('popstate', () => { if (cur === 'mapScr' && !S.busy) show('home', 'fade'); });
 // ?open=map: straight to the map (used by "Try it live" in the case study); Back goes to Home
 { const q = new URLSearchParams(location.search);
-  if (q.get('open') === 'map' && !q.get('demo')) { opened = true; notifShown = true; S.started = true; stopPeek(); history.replaceState({ home: 1 }, ''); show('home', null); onHome(); openMap(); } }
+  const o = q.get('open'); if ((o === 'map' || o === 'world') && !q.get('demo')) { opened = true; notifShown = true; S.started = true; stopPeek(); history.replaceState({ home: 1 }, ''); show('home', null); onHome(); openMap(o === 'world' ? 'world' : 'live'); } }
 window.addEventListener('message', async e => {
   const d = e.data || {};
-  if (d.type === 'koinz-map-ready') $('mapLoading').classList.add('off');
+  if (d.type === 'koinz-map-ready' && e.source === mapFrame().contentWindow) $('mapLoading').classList.add('off');
   if (d.type === 'koinz-progress') openProgress();
   if (d.type === 'koinz-key' && !S.busy && S.keys < 3) {
     // the key flew out of the map → the same key moment as ordering from the mission

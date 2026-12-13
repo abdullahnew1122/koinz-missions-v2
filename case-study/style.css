@@ -344,18 +344,26 @@ html,body{overflow-x:clip}
 
 @media (max-width:860px){.phone{--pp:6px}.phones.two .phone{--pp:5px}.phone .poster{border-radius:30px}.phones.two .phone .poster{border-radius:22px}}
 
-/* 10 · What's next: the live map (the v1 section, v2 style) */
-.mapgrid{width:min(1200px,100% - 48px);margin:0 auto;display:grid;grid-template-columns:minmax(0,600px) 340px;justify-content:space-between;align-items:center;gap:clamp(150px,17vw,240px);position:relative;z-index:3}
+/* 10 · What's next: the map, two directions (live map + custom world) */
+.mapgrid{width:min(1200px,100% - 48px);margin:0 auto;display:grid;grid-template-columns:minmax(0,480px) auto;justify-content:space-between;align-items:center;gap:clamp(130px,12vw,180px);position:relative;z-index:3}
+.maptext h2{font-size:clamp(32px,3.5vw,48px)}
 .maptext h2 em{font-style:normal;color:var(--o)}
 .maptext .lead{margin-top:18px}
 .doors{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:14px;max-width:600px}
 .doors li{position:relative;padding-left:22px;font-size:clamp(16px,1.4vw,19px);line-height:1.55;color:#212121}
 .doors li::before{content:"";position:absolute;left:2px;top:.62em;width:8px;height:8px;border-radius:50%;background:var(--o)}
-.mapphone img{display:block;width:100%;height:auto;border-radius:46px;border:9px solid #1B1B1B;box-shadow:0 30px 60px rgba(90,55,20,.22);background:#55782f}
-@media (max-width:1100px) and (min-width:861px){.mapgrid{grid-template-columns:minmax(0,1fr) 280px}}
+.mapphones{display:grid;grid-template-columns:repeat(2,clamp(200px,18.5vw,264px));gap:28px}
+.mapphones figure{margin:0;display:flex;flex-direction:column;align-items:center}
+.mapphones img{display:block;width:100%;height:auto;border-radius:clamp(30px,3vw,42px);border:8px solid #1B1B1B;box-shadow:0 30px 60px rgba(90,55,20,.22);background:#55782f}
+.mapphones figcaption{display:flex;flex-direction:column;align-items:center;text-align:center;margin-top:22px;gap:4px}
+.mapphones figcaption b{font-size:20px;color:#212121}
+.mapphones figcaption span{font-size:14px;color:var(--g6)}
+.mapphones .btn{margin-top:14px;height:44px;padding:0 22px;font-size:15px;font-weight:700}
 @media (max-width:860px){
   .mapgrid{grid-template-columns:minmax(0,1fr);gap:34px;padding-top:120px}
   .maptext h2{padding-right:70px}
-  .mapphone{justify-self:center;width:min(270px,78vw)}
-  .mapphone img{border-width:7px;border-radius:36px}
+  .mapphones{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;width:100%;max-width:420px;justify-self:center}
+  .mapphones img{border-width:5px;border-radius:26px}
+  .mapphones figcaption b{font-size:16px}.mapphones figcaption span{font-size:12px}
+  .mapphones .btn{height:40px;padding:0 18px;font-size:14px}
 }

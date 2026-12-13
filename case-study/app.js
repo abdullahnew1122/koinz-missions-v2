@@ -105,6 +105,7 @@ function layout() {
   document.querySelectorAll('[data-k]').forEach(el => {
     const r = el.getBoundingClientRect(), top = r.top + scrollY;
     let x = +el.dataset.kx * vw, y;
+    if (el.dataset.kgap && !mobile) { const t = el.querySelector('.maptext').getBoundingClientRect(), ph = el.querySelector('.mapphone').getBoundingClientRect(); x = (t.right + ph.left) / 2; } // sit in the gap between the text and the phone
     if (el.dataset.demo && !mobile) { const t = el.querySelector('.rtext').getBoundingClientRect(), ph = el.querySelector('.phones').getBoundingClientRect(); x = (t.right < ph.left ? (t.right + ph.left) : (ph.right + t.left)) / 2; }
     let isPin = el.dataset.pin != null, size = base * (+el.dataset.ks || 1);
     if (isPin) { y = pinTop + (+el.dataset.pin + .5) * seg + vh * .5; if (mobile) { x = vw * .5; size = base * 1.9; y -= vh * .02; } }

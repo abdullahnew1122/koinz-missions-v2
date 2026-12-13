@@ -40,10 +40,10 @@ export function facadeTexture() {
   x.fillStyle = '#f4f1ea'; x.fillRect(0, 0, W, H);
   for (let i = 0; i < 700; i++) { x.fillStyle = `rgba(${pick(['120,100,70', '255,255,255', '90,80,60'])},${R(.03, .09)})`; x.fillRect(R(0, W), R(0, H), R(1, 4), R(1, 4)); }
   x.fillStyle = 'rgba(0,0,0,.08)'; x.fillRect(0, H - 6, W, 3); // floor line
-  const wx = 46, wy = 30, ww = 68, wh = 66;
+  const wx = 30, wy = 24, ww = 100, wh = 78;
   x.fillStyle = 'rgba(60,45,25,.22)'; x.fillRect(wx - 5, wy - 6, ww + 10, wh + 14); // recess shadow
   x.fillStyle = '#d9d2c4'; x.fillRect(wx - 4, wy - 4, ww + 8, wh + 8); // stone frame
-  const g = x.createLinearGradient(0, wy, 0, wy + wh); g.addColorStop(0, '#8fb0c4'); g.addColorStop(.45, '#3b5566'); g.addColorStop(1, '#22323d');
+  const g = x.createLinearGradient(0, wy, 0, wy + wh); g.addColorStop(0, '#7fa3ba'); g.addColorStop(.4, '#2c4352'); g.addColorStop(1, '#141e26');
   x.fillStyle = g; x.fillRect(wx, wy, ww, wh);
   x.fillStyle = 'rgba(255,255,255,.18)'; x.beginPath(); x.moveTo(wx, wy); x.lineTo(wx + 26, wy); x.lineTo(wx, wy + 34); x.fill(); // reflection
   x.fillStyle = '#e9e3d6'; x.fillRect(wx + ww / 2 - 2, wy, 4, wh); x.fillRect(wx, wy + 22, ww, 3); // mullions
@@ -53,7 +53,7 @@ export function facadeTexture() {
 
 // flat roof: light concrete with stains
 export function roofTexture() {
-  const S = 128, [c, x] = canvas(S); x.fillStyle = '#e2ddd2'; x.fillRect(0, 0, S, S);
+  const S = 128, [c, x] = canvas(S); x.fillStyle = '#ffffff'; x.fillRect(0, 0, S, S);
   for (let i = 0; i < 1400; i++) { x.fillStyle = `rgba(${pick(['90,80,60', '255,255,255', '140,120,90'])},${R(.04, .12)})`; x.fillRect(R(0, S), R(0, S), R(1, 3), R(1, 3)); }
   x.strokeStyle = 'rgba(80,70,50,.12)'; x.lineWidth = 1; for (let i = 0; i <= S; i += 32) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, S); x.moveTo(0, i); x.lineTo(S, i); x.stroke(); }
   return tex(c);

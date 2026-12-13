@@ -52,7 +52,7 @@ const map = new ML.Map({ container: 'map', style, center: RIYADH, zoom: 13.2, pi
 map.dragRotate.enable(); map.touchZoomRotate.enableRotation();
 
 /* ---------- 3D: a real-scale lawn under the streets, and the world on top (two three.js custom layers) ---------- */
-const scene = new THREE.Scene(), gscene = new THREE.Scene(), cam = new THREE.Camera();
+const scene = new THREE.Scene(), gscene = new THREE.Scene(), sscene = new THREE.Scene(), cam = new THREE.Camera();
 scene.add(new THREE.HemisphereLight('#d8e8ff', '#56643a', 1.05));
 const SUN = new THREE.Vector3(-70, 95, 55).normalize(); // low afternoon sun from the south-west
 const sun = new THREE.DirectionalLight('#ffe9c8', 3.1); sun.position.copy(SUN).multiplyScalar(100); scene.add(sun);
@@ -66,17 +66,21 @@ function setCam(args) {
 function initRenderer(m, gl) {
   if (renderer) return;
   renderer = new THREE.WebGLRenderer({ canvas: m.getCanvas(), context: gl, antialias: true }); renderer.autoClear = false;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.02;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .9;
   scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), .04).texture;
   const an = renderer.capabilities.getMaxAnisotropy();
   TX = { grass: grassTexture(), macro: macroTexture(), facade: facadeTexture(), roof: roofTexture(), tuft: tuftTexture() };
   Object.values(TX).forEach(t => { t.anisotropy = an; });
-  TX.facade.repeat.set(1 / 4, -1 / 3.4); TX.facade.offset.set(0, 1 / 3.4); // extrude side uvs run v = 1 - height TX.roof.repeat.set(1 / 6, 1 / 6);
+  TX.facade.repeat.set(1 / 3.6, -1 / 3.4); TX.facade.offset.set(0, 1 / 3.4); // extrude side uvs run v = 1 - height TX.roof.repeat.set(1 / 6, 1 / 6);
   buildGround();
 }
 const ground3d = {
   id: 'ground3d', type: 'custom', renderingMode: '3d', onAdd: initRenderer,
   render(gl, args) { if (!origin) return; setCam(args); renderer.resetState(); renderer.clear(false, true, false); renderer.render(gscene, cam); renderer.clear(false, true, false); },
+};
+const shade3d = {
+  id: 'shade3d', type: 'custom', renderingMode: '3d', onAdd: initRenderer,
+  render(gl, args) { if (!origin) return; setCam(args); renderer.resetState(); renderer.clear(false, true, false); renderer.render(sscene, cam); renderer.clear(false, true, false); },
 };
 const world3d = {
   id: 'world3d', type: 'custom', renderingMode: '3d', onAdd: initRenderer,
@@ -102,7 +106,7 @@ function buildGround() {
   GROUND = new THREE.Mesh(geo, m); gscene.add(GROUND);
 }
 // soft cast shadows on the lawn. They share one depth so overlaps never get darker than a single shadow.
-const SHADOW = new THREE.MeshBasicMaterial({ color: '#0e1d07', transparent: true, opacity: .34, depthWrite: true, depthFunc: THREE.LessDepth, side: THREE.DoubleSide });
+const SHADOW = new THREE.MeshBasicMaterial({ color: '#0e1d07', transparent: true, opacity: .38, depthWrite: true, depthFunc: THREE.LessDepth, side: THREE.DoubleSide });
 let GROUND;
 
 /* ---------- mission content: the real cafés of the district ---------- */
@@ -158,7 +162,7 @@ function geoIndex() {
   const near = (p, t) => { const out = new Set(), cx = Math.floor(p.x / CELL), cz = Math.floor(p.z / CELL); for (let x = cx - 1; x <= cx + 1; x++) for (let z = cz - 1; z <= cz + 1; z++) { const g = grid.get(x + ',' + z); if (g) g[t].forEach(v => out.add(v)); } return out; };
   const inBuilding = (p, pad = 0) => { for (const { r, b } of near(p, 'b')) if (p.x > b.x0 - pad && p.x < b.x1 + pad && p.z > b.z0 - pad && p.z < b.z1 + pad && (pad ? true : inside(p, r))) return true; return false; };
   const roadDist = p => { let m = 3600; for (const [a, b] of near(p, 's')) { const dx = b.x - a.x, dz = b.z - a.z, L = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.z - a.z) * dz) / L)), x = a.x + dx * t - p.x, z = a.z + dz * t - p.z, d = x * x + z * z; if (d < m) m = d; } return Math.sqrt(m); };
-  return { inBuilding, roadDist, greens, inside, bbox, blds };
+  return { inBuilding, roadDist, greens, inside, bbox, blds, segs };
 }
 
 function pickCafes() {
@@ -178,13 +182,18 @@ function pickCafes() {
 
 function buildWorld() {
   const T0 = performance.now(), lap = n => { (window.__t = window.__t || {})[n] = Math.round(performance.now() - T0); };
-  world.clear(); gscene.children.filter(m => m !== GROUND).forEach(m => gscene.remove(m)); const G = geoIndex(); lap('index');
+  world.clear(); sscene.clear(); const G = geoIndex(); lap('index');
   CAFES = pickCafes(); lap('cafes');
   CAFES.forEach(c => { const g = cafeModel(c); g.position.copy(c.pos); g.rotation.y = R(-.4, .4); world.add(g); c.group = g; });
   // trees: dense in parks, lining the streets, never inside a building or on a road
   const pts = [];
   G.greens.forEach(r => { const b = G.bbox(r), area = (b.x1 - b.x0) * (b.z1 - b.z0), n = Math.min(320, area / 120); for (let i = 0; i < n; i++) { const p = new THREE.Vector3(R(b.x0, b.x1), 0, R(b.z0, b.z1)); if (Math.hypot(p.x, p.z) < 1050 && G.inside(p, r) && G.roadDist(p) > 7 && !G.inBuilding(p)) pts.push(p); } });
   for (let i = 0; i < 11000 && pts.length < 3000; i++) { const a = R(0, 6.28), d = Math.sqrt(rand()) * 1050, p = new THREE.Vector3(Math.cos(a) * d, 0, Math.sin(a) * d), rd = G.roadDist(p); if (rd < 9 || rd > 24 || G.inBuilding(p, 3)) continue; pts.push(p); }
+  // street trees: a row on both kerbs, every ~11 m, wherever there is room
+  const rows = [], rowSeen = new Set(); for (const [a, b] of G.segs) { const dx = b.x - a.x, dz = b.z - a.z, L = Math.hypot(dx, dz); if (L < 6 || Math.hypot(a.x, a.z) > 950) continue;
+    const nx = -dz / L, nz = dx / L; for (let t = 5; t < L; t += 11) for (const sd of [-1, 1]) { const off = 9.5 + (rand() * 1.5), p = new THREE.Vector3(a.x + dx * t / L + nx * off * sd, 0, a.z + dz * t / L + nz * off * sd);
+      const kk = Math.round(p.x / 6) + ',' + Math.round(p.z / 6); if (rowSeen.has(kk)) continue; rowSeen.add(kk); if (rand() < .25 || G.inBuilding(p, 1.5) || G.roadDist(p) < 7.5) continue; rows.push(p); } }
+  pts.push(...rows.slice(0, 5000));
   const keep = pts.filter(p => CAFES.every(c => p.distanceTo(c.pos) > 46));
   const palms = keep.filter((_, i) => i % 5 < 2), trees = keep.filter((_, i) => i % 5 >= 2), o = new THREE.Object3D(), col = new THREE.Color();
   const inst = (geo, m, list, opt = {}) => {
@@ -195,8 +204,8 @@ function buildWorld() {
     (opt.into || world).add(im); return im; };
   const sx = -SUN.x / SUN.y, sz = -SUN.z / SUN.y; // where a shadow falls, per metre of height
   // shadows of trees and palms, stretched away from the sun
-  inst(new THREE.CircleGeometry(1, 12), SHADOW, trees, { s: 4.4, flat: true, into: gscene, at: (p, k) => ({ x: p.x + sx * 5 * k / 4.4, y: .04, z: p.z + sz * 5 * k / 4.4 }) });
-  inst(new THREE.CircleGeometry(1, 12), SHADOW, palms, { s: 3.6, flat: true, into: gscene, at: (p, k) => ({ x: p.x + sx * 8 * k / 3.6, y: .04, z: p.z + sz * 8 * k / 3.6 }) });
+  inst(new THREE.CircleGeometry(1, 12), SHADOW, trees, { s: 4.4, flat: true, into: sscene, at: (p, k) => ({ x: p.x + sx * 5 * k / 4.4, y: .04, z: p.z + sz * 5 * k / 4.4 }) });
+  inst(new THREE.CircleGeometry(1, 12), SHADOW, palms, { s: 3.6, flat: true, into: sscene, at: (p, k) => ({ x: p.x + sx * 8 * k / 3.6, y: .04, z: p.z + sz * 8 * k / 3.6 }) });
   // broadleaf trees: a lumpy crown of three clusters on a trunk
   const crown = mergeGeos([[2.6, 0, 3.6, 0], [1.9, 1.5, 3.0, .7], [2.0, -1.2, 3.2, -1], [1.7, .2, 4.8, .3]].map(([r, x, y, z]) => { const g = new THREE.IcosahedronGeometry(r, 1); g.translate(x, y + 1.5, z); return g; }));
   inst(new THREE.CylinderGeometry(.22, .4, 4.4, 7).translate(0, 2.2, 0), mat('#5b4330', { roughness: 1 }), trees, { s: 1.1 });
@@ -232,7 +241,7 @@ function palmCrown() {
 }
 // the real building footprints, raised as Riyadh villas and blocks: sand-coloured walls with windows, flat roofs with a parapet,
 // water tanks on the roof, and a cast shadow on the lawn
-const WALLS = ['#efe3cb', '#e7d6b6', '#f3ece0', '#dcc7a2', '#eadbc0', '#d8c3a0', '#f1e6d2', '#cbb58f'];
+const WALLS = ['#e2cfa8', '#d8c096', '#e9dcc2', '#cdb184', '#dcc6a0', '#c9ab7e', '#e6d4b4', '#bfa077'];
 function buildHouses(feats) {
   const seen = new Set(), W = { p: [], u: [], c: [] }, Rf = { p: [], u: [], c: [] }, SH = [], tanks = [], c = new THREE.Color(), RADIUS = 1100;
   const sx = -SUN.x / SUN.y, sz = -SUN.z / SUN.y;
@@ -248,7 +257,7 @@ function buildHouses(feats) {
       if (CAFES.some(k => k.pos && Math.hypot(k.pos.x - cx, k.pos.z - cz) < 30)) continue;
       const key = Math.round(cx) + ',' + Math.round(cz); if (seen.has(key)) continue; seen.add(key);
       const hash = Math.abs(Math.round(cx * 7 + cz * 13)), h = Math.min(30, Math.max(6.8, +(f.properties.render_height || 7.5))), wall = WALLS[hash % WALLS.length];
-      const roofCol = new THREE.Color(wall).lerp(new THREE.Color('#ffffff'), .25).getStyle();
+      const roofCol = new THREE.Color(wall).lerp(new THREE.Color(hash % 4 ? '#9b9184' : '#b9a68a'), .45).getStyle();
       const v2 = pts.map(p => new THREE.Vector2(p.x, -p.z));
       const body = new THREE.ExtrudeGeometry(new THREE.Shape(v2), { depth: h, bevelEnabled: false }); body.rotateX(-Math.PI / 2);
       add(body, ny => ny > .5 ? { T: Rf, col: roofCol } : ny < -.5 ? null : { T: W, col: wall });
@@ -265,7 +274,7 @@ function buildHouses(feats) {
   const mesh = (T, map) => { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(T.p, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(T.u, 2)); geo.setAttribute('color', new THREE.Float32BufferAttribute(T.c, 3)); geo.computeVertexNormals();
     world.add(new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map, vertexColors: true, roughness: .92, flatShading: true }))); };
   mesh(W, TX.facade); mesh(Rf, TX.roof);
-  const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(SH, 3)); gscene.add(new THREE.Mesh(sg, SHADOW));
+  const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(SH, 3)); sscene.add(new THREE.Mesh(sg, SHADOW));
   // rooftop water tanks and AC units, a familiar sight on Riyadh roofs
   const o = new THREE.Object3D(), put = (geo, m, list, dx) => { const im = new THREE.InstancedMesh(geo, m, list.length); list.forEach((p, i) => { o.position.set(p.x + dx, p.y, p.z); o.rotation.y = i; o.updateMatrix(); im.setMatrixAt(i, o.matrix); }); world.add(im); };
   put(new THREE.CylinderGeometry(.75, .75, 1.5, 12).translate(0, .75, 0), mat('#f4f4f2', { flatShading: false, roughness: .5 }), tanks, 0);
@@ -356,7 +365,7 @@ map.on('dragstart', () => { S.follow = false; $('fGps').classList.remove('live')
 
 /* ---------- start: drop from the sky onto Al Muruj ---------- */
 let mapReady = false, pending = null;
-map.on('load', () => { mapReady = true; map.addLayer(ground3d, 'sand'); map.addLayer(world3d); if (pending) begin(...pending); });
+map.on('load', () => { mapReady = true; map.addLayer(ground3d, 'sand'); map.addLayer(shade3d, 'buildings'); map.addLayer(world3d); if (pending) begin(...pending); });
 function begin(center, keepYou) {
   if (!mapReady) { pending = [center, keepYou]; return; } pending = null;
   closeCard(); S.center = center; S.keys = 1; origin = ML.MercatorCoordinate.fromLngLat(center, 0); meter = origin.meterInMercatorCoordinateUnits();

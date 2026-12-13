@@ -40,6 +40,7 @@ export function facadeTexture() {
   x.fillStyle = '#f4f1ea'; x.fillRect(0, 0, W, H);
   for (let i = 0; i < 700; i++) { x.fillStyle = `rgba(${pick(['120,100,70', '255,255,255', '90,80,60'])},${R(.03, .09)})`; x.fillRect(R(0, W), R(0, H), R(1, 4), R(1, 4)); }
   x.fillStyle = 'rgba(0,0,0,.08)'; x.fillRect(0, H - 6, W, 3); // floor line
+  const ao = x.createLinearGradient(0, H - 22, 0, H); ao.addColorStop(0, 'rgba(70,55,35,0)'); ao.addColorStop(1, 'rgba(70,55,35,.18)'); x.fillStyle = ao; x.fillRect(0, H - 22, W, 22); // grime under each floor
   const wx = 30, wy = 24, ww = 100, wh = 78;
   x.fillStyle = 'rgba(60,45,25,.22)'; x.fillRect(wx - 5, wy - 6, ww + 10, wh + 14); // recess shadow
   x.fillStyle = '#d9d2c4'; x.fillRect(wx - 4, wy - 4, ww + 8, wh + 8); // stone frame

@@ -53,9 +53,9 @@ map.dragRotate.enable(); map.touchZoomRotate.enableRotation();
 
 /* ---------- 3D: a real-scale lawn under the streets, and the world on top (two three.js custom layers) ---------- */
 const scene = new THREE.Scene(), gscene = new THREE.Scene(), sscene = new THREE.Scene(), cam = new THREE.Camera();
-scene.add(new THREE.HemisphereLight('#d8e8ff', '#56643a', 1.05));
-const SUN = new THREE.Vector3(-70, 95, 55).normalize(); // low afternoon sun from the south-west
-const sun = new THREE.DirectionalLight('#ffe9c8', 3.1); sun.position.copy(SUN).multiplyScalar(100); scene.add(sun);
+scene.add(new THREE.HemisphereLight('#cfe0ff', '#4d5530', .8));
+const SUN = new THREE.Vector3(-70, 52, 48).normalize(); // low afternoon sun from the south-west
+const sun = new THREE.DirectionalLight('#ffdcae', 3.7); sun.position.copy(SUN).multiplyScalar(100); scene.add(sun);
 let origin, meter, renderer, TX = {};
 const toLocal = (lng, lat) => { const m = ML.MercatorCoordinate.fromLngLat([lng, lat], 0); return new THREE.Vector3((m.x - origin.x) / meter, 0, (m.y - origin.y) / meter); };
 function setCam(args) {
@@ -106,7 +106,7 @@ function buildGround() {
   GROUND = new THREE.Mesh(geo, m); gscene.add(GROUND);
 }
 // soft cast shadows on the lawn. They share one depth so overlaps never get darker than a single shadow.
-const SHADOW = new THREE.MeshBasicMaterial({ color: '#0e1d07', transparent: true, opacity: .38, depthWrite: true, depthFunc: THREE.LessDepth, side: THREE.DoubleSide });
+const SHADOW = new THREE.MeshBasicMaterial({ color: '#0e1d07', transparent: true, opacity: .42, depthWrite: true, depthFunc: THREE.LessDepth, side: THREE.DoubleSide });
 let GROUND;
 
 /* ---------- mission content: the real cafés of the district ---------- */

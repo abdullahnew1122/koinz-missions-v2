@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Koinz · Live mission map (demo)</title>
+<link rel="stylesheet" href="/live-map/vendor/maplibre-gl.css">
+<link href="https://api.fontshare.com/v2/css?f[]=satoshi@500,700,900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<style>
+  :root{--o:#FF8A00;--ink:#1d1726}
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;overflow:hidden;background:#bfe3f0;font-family:Satoshi,"DM Sans",system-ui,sans-serif;color:var(--ink)}
+  #map{position:fixed;inset:0}
+  .maplibregl-ctrl-attrib{font-size:10px;opacity:.7}
+  .hud{position:fixed;left:0;right:0;top:0;padding:max(14px,env(safe-area-inset-top)) 14px 0;display:flex;gap:10px;align-items:flex-start;pointer-events:none;z-index:5}
+  .mission{pointer-events:auto;flex:1;max-width:420px;display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.94);backdrop-filter:blur(8px);border-radius:20px;padding:8px 14px 8px 8px;box-shadow:0 8px 24px rgba(30,20,50,.18)}
+  .mission img{width:42px;height:42px;object-fit:contain}
+  .mission b{display:block;font-size:15px}.mission small{font-size:12px;color:#6b6476}
+  .keys{margin-left:auto;display:flex;gap:6px}
+  .keys i{width:26px;height:26px;border-radius:50%;background:#e9e4ef;display:grid;place-items:center;transition:.4s}
+  .keys i img{width:16px;opacity:.35;filter:grayscale(1);transition:.4s}
+  .keys i.on{background:#FFE4BF;transform:scale(1.08)}.keys i.on img{opacity:1;filter:none}
+  .fabs{position:fixed;right:14px;bottom:calc(150px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;z-index:5}
+  .fab{width:50px;height:50px;border-radius:50%;border:0;background:#fff;box-shadow:0 8px 24px rgba(30,20,50,.2);font-size:20px;cursor:pointer;display:grid;place-items:center}
+  .fab.live{background:var(--o);color:#fff}
+  .status{position:fixed;left:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:5;background:rgba(29,23,38,.85);color:#fff;font-size:12px;font-weight:700;padding:8px 12px;border-radius:20px;display:flex;gap:8px;align-items:center}
+  .status i{width:8px;height:8px;border-radius:50%;background:#aaa}.status.on i{background:#3ddc84;box-shadow:0 0 0 4px rgba(61,220,132,.25)}
+  .card{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));width:min(420px,calc(100% - 24px));transform:translate(-50%,140%);transition:transform .5s cubic-bezier(.2,.9,.25,1.1);background:#fff;border-radius:26px;padding:16px;z-index:6;box-shadow:0 20px 50px rgba(30,20,50,.3)}
+  .card.on{transform:translate(-50%,0)}
+  .card .row{display:flex;gap:12px;align-items:center}
+  .card .logo{width:56px;height:56px;border-radius:16px;display:grid;place-items:center;font-size:28px;flex:none}
+  .card h3{font-size:19px;font-weight:900}.card p{font-size:13px;color:#6b6476;margin-top:2px}
+  .card .x{margin-left:auto;width:32px;height:32px;border-radius:50%;border:0;background:#f2eef6;font-size:16px;cursor:pointer;align-self:flex-start}
+  .tag{display:inline-flex;align-items:center;gap:6px;margin-top:12px;background:#FFF1DC;color:#B86400;font-weight:700;font-size:12px;padding:6px 10px;border-radius:20px}
+  .tag img{width:14px}.tag.done{background:#E3F6E8;color:#1F8A4C}
+  .card .btn{margin-top:14px;width:100%;height:48px;border:0;border-radius:14px;background:var(--o);color:#fff;font:700 16px Satoshi,"DM Sans",sans-serif;cursor:pointer}
+  .card .btn[disabled]{background:#d9d4df}
+  .toast{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%) scale(.7);opacity:0;background:rgba(29,23,38,.92);color:#fff;font-weight:900;font-size:20px;padding:16px 24px;border-radius:20px;z-index:7;transition:.35s;text-align:center;pointer-events:none}
+  .toast small{display:block;font-weight:500;font-size:13px;opacity:.75;margin-top:4px}
+  .toast.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+  .ask{position:fixed;inset:0;z-index:9;display:grid;place-items:center;background:linear-gradient(#cfeaf5,#f6efe4);padding:24px;transition:opacity .6s}
+  .ask.off{opacity:0;pointer-events:none}
+  .ask .box{max-width:360px;text-align:center}
+  .ask img{width:150px}
+  .ask h2{font-size:26px;font-weight:900;margin-top:8px}
+  .ask p{font-size:15px;color:#6b6476;margin:8px 0 20px;line-height:1.5}
+  .ask button{width:100%;height:50px;border-radius:14px;border:0;font:700 16px Satoshi,"DM Sans",sans-serif;cursor:pointer}
+  .ask .go{background:var(--o);color:#fff}.ask .skip{background:transparent;color:#6b6476;margin-top:6px}
+  .you{width:22px;height:22px;border-radius:50%;background:var(--o);border:4px solid #fff;box-shadow:0 0 0 0 rgba(255,138,0,.6),0 4px 10px rgba(0,0,0,.3);animation:pulse 1.6s infinite}
+  @keyframes pulse{to{box-shadow:0 0 0 22px rgba(255,138,0,0),0 4px 10px rgba(0,0,0,.3)}}
+</style>
+</head>
+<body>
+<div id="map"></div>
+
+<div class="hud">
+  <div class="mission">
+    <img src="/assets/cage-0.webp" alt="">
+    <div><b>Free Koinz</b><small id="hudSub">1 of 3 keys</small></div>
+    <div class="keys" id="keys"><i><img src="/assets/key-gold.webp" alt=""></i><i><img src="/assets/key-gold.webp" alt=""></i><i><img src="/assets/key-gold.webp" alt=""></i></div>
+  </div>
+</div>
+
+<div class="fabs">
+  <button class="fab" id="fGps" title="Follow my location">📍</button>
+  <button class="fab" id="fCage" title="Show Koinz">🔒</button>
+</div>
+<div class="status" id="status"><i></i><span>Location off</span></div>
+
+<div class="card" id="card">
+  <div class="row">
+    <div class="logo" id="cLogo"></div>
+    <div><h3 id="cName"></h3><p id="cMeta"></p></div>
+    <button class="x" id="cClose" aria-label="Close">✕</button>
+  </div>
+  <div class="tag" id="cTag"><img src="/assets/key-gold.webp" alt=""><span>New for you · earns a key</span></div>
+  <button class="btn" id="cBtn">Order here · get a key</button>
+</div>
+<div class="toast" id="toast"></div>
+
+<div class="ask" id="ask">
+  <div class="box">
+    <img src="/assets/cage-0.webp" alt="">
+    <h2>Koinz is somewhere near you</h2>
+    <p>Allow your location to see the real streets around you, the cafés that hold the keys, and where Koinz is locked.</p>
+    <button class="go" id="askGo">Use my location</button>
+    <button class="skip" id="askSkip">Not now · show Riyadh</button>
+  </div>
+</div>
+
+<script src="/live-map/vendor/maplibre-gl.js"></script>
+<script src="/faces.js"></script>
+<script type="module" src="/live-map/live.js"></script>
+</body>
+</html>

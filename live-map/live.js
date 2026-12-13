@@ -171,7 +171,7 @@ function buildWorld() {
 const WALLS = ['#fbe7c2', '#f6d9b4', '#ffe7cf', '#f3ecdf', '#f7dfc9', '#fdeec4'], ROOFS = ['#d36a45', '#c45a3c', '#dd8a52', '#e3a35f', '#b9614a', '#d36a45', '#7d9fb0', '#a678c9'];
 function buildHouses(feats) {
   const seen = new Set(), pos = [], col = [], c = new THREE.Color(), RADIUS = 1100;
-  const addGeo = (geo, wall, roof) => { const g = geo.toNonIndexed(), p = g.attributes.position, n = g.attributes.normal;
+  const addGeo = (geo, wall, roof) => { const g = geo.index ? geo.toNonIndexed() : geo, p = g.attributes.position, n = g.attributes.normal;
     for (let i = 0; i < p.count; i++) { pos.push(p.getX(i), p.getY(i), p.getZ(i)); c.set(n.getY(i) > .5 ? roof : wall); col.push(c.r, c.g, c.b); } };
   for (const f of feats) {
     const g = f.geometry, rings = g.type === 'Polygon' ? [g.coordinates[0]] : g.type === 'MultiPolygon' ? g.coordinates.map(q => q[0]) : [];

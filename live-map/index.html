@@ -46,6 +46,8 @@
   .ask p{font-size:15px;color:#6b6476;margin:8px 0 20px;line-height:1.5}
   .ask button{width:100%;height:50px;border-radius:14px;border:0;font:700 16px Satoshi,"DM Sans",sans-serif;cursor:pointer}
   .ask .go{background:var(--o);color:#fff}.ask .skip{background:transparent;color:#6b6476;margin-top:6px}
+  @keyframes spin{to{transform:rotateY(360deg)}}
+  .fab{color:#1d1726}.fab.live{color:#fff}
   .you{width:22px;height:22px;border-radius:50%;background:var(--o);border:4px solid #fff;box-shadow:0 0 0 0 rgba(255,138,0,.6),0 4px 10px rgba(0,0,0,.3);animation:pulse 1.6s infinite}
   @keyframes pulse{to{box-shadow:0 0 0 22px rgba(255,138,0,0),0 4px 10px rgba(0,0,0,.3)}}
 </style>
@@ -55,17 +57,16 @@
 
 <div class="hud">
   <div class="mission">
-    <img src="/assets/cage-0.webp" alt="">
-    <div><b>Free Koinz</b><small id="hudSub">1 of 3 keys</small></div>
+    <img src="/case-study/assets/coin.svg" alt="">
+    <div><b>Mission of the week</b><small id="hudSub">1 of 3 keys</small></div>
     <div class="keys" id="keys"><i><img src="/assets/key-gold.webp" alt=""></i><i><img src="/assets/key-gold.webp" alt=""></i><i><img src="/assets/key-gold.webp" alt=""></i></div>
   </div>
 </div>
 
 <div class="fabs">
-  <button class="fab" id="fGps" title="Follow my location">📍</button>
-  <button class="fab" id="fCage" title="Show Koinz">🔒</button>
+  <button class="fab" id="fGps" title="My location" aria-label="My location"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
 </div>
-<div class="status" id="status"><i></i><span>Location off</span></div>
+<div class="status" id="status"><i></i><span>Al Muruj, Riyadh</span></div>
 
 <div class="card" id="card">
   <div class="row">
@@ -78,15 +79,7 @@
 </div>
 <div class="toast" id="toast"></div>
 
-<div class="ask" id="ask">
-  <div class="box">
-    <img src="/assets/cage-0.webp" alt="">
-    <h2>Koinz is somewhere near you</h2>
-    <p>Allow your location to see the real streets around you, the cafés that hold the keys, and where Koinz is locked.</p>
-    <button class="go" id="askGo">Use my location</button>
-    <button class="skip" id="askSkip">Not now · show Riyadh</button>
-  </div>
-</div>
+<div class="ask" id="loading"><div class="box"><img src="/case-study/assets/coin.svg" alt="" style="width:90px;animation:spin 1.2s linear infinite"><h2>Loading the map</h2><p>Real streets of Al Muruj, Riyadh</p></div></div>
 
 <script src="/live-map/vendor/maplibre-gl.js"></script>
 <script src="/faces.js"></script>

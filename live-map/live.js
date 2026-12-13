@@ -1,5 +1,5 @@
 // Koinz · live mission map — real streets (OpenStreetMap via OpenFreeMap), restyled as a toy world,
-// with the café characters, golden keys, trees and the caged K drawn in 3D on top (three.js custom layer).
+// with the district's real cafés as 3D characters, golden keys, toy houses and trees on top (three.js custom layer).
 import * as THREE from '/map-demo/vendor/three.module.min.js';
 import { RoomEnvironment } from '/map-demo/vendor/RoomEnvironment.js';
 import { mat, signTexture, roofCharacter, goldKey, glowSprite, checkTexture } from '/live-map/kit.js';
@@ -16,6 +16,7 @@ const style = {
   glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
   sources: { omt: { type: 'vector', url: 'https://tiles.openfreemap.org/planet' } },
   light: { anchor: 'viewport', color: '#fff3dc', intensity: .32, position: [1.3, 200, 35] },
+  sky: { 'sky-color': '#79c6ec', 'horizon-color': '#e6f4f8', 'fog-color': '#d9eef2', 'sky-horizon-blend': .6, 'horizon-fog-blend': .7, 'fog-ground-blend': .55, 'atmosphere-blend': 0 },
   layers: [
     { id: 'bg', type: 'background', paint: { 'background-color': '#5fae3e' } },
     { id: 'landuse', type: 'fill', source: 'omt', 'source-layer': 'landuse', paint: { 'fill-color': ['match', ['get', 'class'], 'residential', '#6db847', 'commercial', '#7ab94e', 'industrial', '#8fb85a', 'school', '#79c052', 'hospital', '#79c052', '#69b244'], 'fill-opacity': .9 } },
@@ -61,29 +62,32 @@ const world3d = {
     renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .95;
     scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), .04).texture;
   },
-  render(gl, matrix) {
-    if (!origin) return;
+  render(gl, args) {
+    if (!origin) return; const matrix = args.defaultProjectionData ? args.defaultProjectionData.mainMatrix : args;
     const l = new THREE.Matrix4().makeTranslation(origin.x, origin.y, origin.z).scale(new THREE.Vector3(meter, -meter, meter)).multiply(new THREE.Matrix4().makeRotationX(Math.PI / 2));
     cam.projectionMatrix = new THREE.Matrix4().fromArray(matrix).multiply(l);
     animate(); renderer.resetState(); renderer.render(scene, cam); map.triggerRepaint();
   },
 };
 
-/* ---------- mission content ---------- */
-const CAFES = [
-  { name: 'Bean Hive', kind: 'Coffee · Pastries', emoji: '☕', color: '#7B4A2E', accent: '#F3D9B1', roof: 'cup', key: true, at: [0, 1] },
-  { name: 'Donut Dune', kind: 'Donuts · Desserts', emoji: '🍩', color: '#E8588A', accent: '#FFE1EC', roof: 'donut', key: true, at: [1.25, 1] },
-  { name: 'Burger Fort', kind: 'Burgers · Fries', emoji: '🍔', color: '#D9481E', accent: '#FFE6B8', roof: 'burger', key: true, at: [2.5, 1] },
-  { name: 'Kabsa House', kind: 'Saudi · Rice', emoji: '🍛', color: '#2F7D4F', accent: '#F6E7C4', roof: 'pot', key: false, at: [3.75, 1] },
-  { name: 'Juice Oasis', kind: 'Fresh juice', emoji: '🍹', color: '#F2A515', accent: '#FFF4CF', roof: 'glass', key: true, at: [5, 1] },
-];
-const SCALE = 6, world = new THREE.Group(); scene.add(world);
+/* ---------- mission content: the real cafés of the district ---------- */
+const PALETTE = [['#7B4A2E', '#F3D9B1'], ['#E8588A', '#FFE1EC'], ['#D9481E', '#FFE6B8'], ['#2F7D4F', '#F6E7C4'], ['#F2A515', '#FFF4CF'], ['#4B6FD6', '#E4EBFF'], ['#8b5cc7', '#EFE4FF'], ['#0E8C8C', '#D9F4F1']];
+const kindOf = p => {
+  const n = ((p['name:en'] || p.name || '') + ' ' + (p.name || '')).toLowerCase(), c = p.class, s = p.subclass;
+  if (/juice|عصير|fruit|smoothie/.test(n)) return { roof: 'glass', emoji: '🍹', label: 'Juice' };
+  if (/kunaf|konaf|كناف|donut|dessert|sweet|cake|bakery|حلو/.test(n) || c === 'bakery' || c === 'ice_cream' || s === 'ice_cream') return { roof: 'donut', emoji: '🍩', label: 'Desserts' };
+  if (c === 'cafe' || /coffee|cafe|café|كوفي|قهوة|java|starbucks|costa|tim hortons|half million/.test(n)) return { roof: 'cup', emoji: '☕', label: 'Coffee' };
+  if (/burger|برجر|kudu|كودو|herfy|هرفي|hardee|wendy|mcdonald|chicken|دجاج|albaik|البيك|tazaj|طازج|kfc|shawarma|شاورما|pizza|بيتزا/.test(n) || c === 'fast_food') return { roof: 'burger', emoji: '🍔', label: 'Fast food' };
+  return { roof: 'pot', emoji: '🍛', label: 'Restaurant' };
+};
+let CAFES = [];
+const SCALE = 4.4, world = new THREE.Group(); scene.add(world);
 const S = { keys: 1, center: RIYADH, you: null, follow: false, watch: null };
 
 function cafeModel(c) {
   const g = new THREE.Group();
-  const shadow = new THREE.Mesh(new THREE.CircleGeometry(10, 28), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: .18, depthWrite: false })); shadow.rotation.x = -Math.PI / 2; shadow.position.y = .05; g.add(shadow);
-  const lot = new THREE.Mesh(new THREE.CylinderGeometry(8.5, 9, .35, 28), mat('#d9bf8f', { roughness: 1 })); lot.position.y = .2; g.add(lot);
+  const shadow = new THREE.Mesh(new THREE.CircleGeometry(10.5, 28), new THREE.MeshBasicMaterial({ color: '#1d3a12', transparent: true, opacity: .25, depthWrite: false })); shadow.rotation.x = -Math.PI / 2; shadow.position.set(1.4, .06, 1.4); g.add(shadow);
+  const lot = new THREE.Mesh(new THREE.CylinderGeometry(8.5, 9, .35, 28), mat('#e3c99a', { roughness: 1 })); lot.position.y = .2; g.add(lot);
   const body = new THREE.Mesh(new THREE.BoxGeometry(8, 4.6, 6.4), mat(c.accent)); body.position.y = 2.6; g.add(body);
   const base = new THREE.Mesh(new THREE.BoxGeometry(8.3, .7, 6.7), mat(c.color)); base.position.y = .55; g.add(base);
   const top = new THREE.Mesh(new THREE.BoxGeometry(8.6, .6, 7), mat(c.color)); top.position.y = 5.2; g.add(top);
@@ -91,58 +95,75 @@ function cafeModel(c) {
   for (let i = 0; i < 8; i++) { const st = new THREE.Mesh(new THREE.BoxGeometry(1.02, .12, 1.8), mat(i % 2 ? '#ffffff' : c.color)); st.position.set(-3.57 + i * 1.02, 3.95, 4.05); st.rotation.x = .38; g.add(st); }
   const sign = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 2), new THREE.MeshStandardMaterial({ map: signTexture(c), roughness: .5 })); sign.position.set(0, 6.6, 2.9); g.add(sign);
   const post = new THREE.Mesh(new THREE.BoxGeometry(6.6, 2.2, .3), mat(c.color)); post.position.set(0, 6.6, 2.72); g.add(post);
+  for (const sx of [-1, 1]) { const t = new THREE.Group(); t.position.set(sx * 5.6, .3, 5.6); const leg = new THREE.Mesh(new THREE.CylinderGeometry(.1, .1, 2.8, 6), mat('#8a6a4a')); leg.position.y = 1.4; t.add(leg); const um = new THREE.Mesh(new THREE.ConeGeometry(1.7, .8, 8), mat(sx > 0 ? c.color : '#ffffff')); um.position.y = 2.9; t.add(um); g.add(t); }
   const ch = roofCharacter(c.roof, c); ch.position.y = 5.5; ch.scale.setScalar(1.55); g.add(ch); c.char = ch;
   if (c.key) {
     const k = goldKey(); k.position.set(0, 16, 0); k.scale.setScalar(1.9); g.add(k); c.keyObj = k;
     k.traverse(n => { if (n.isMesh) n.material = new THREE.MeshStandardMaterial({ color: '#ffcf3a', metalness: .55, roughness: .28, emissive: '#e08a00', emissiveIntensity: .55 }); });
     const halo = glowSprite('rgba(255,214,90,.9)', 13); halo.position.set(0, 16, 0); g.add(halo); c.halo = halo;
     const beam = new THREE.Mesh(new THREE.CylinderGeometry(.5, 2.2, 11, 16, 1, true), new THREE.MeshBasicMaterial({ color: '#ffd35a', transparent: true, opacity: .18, depthWrite: false, side: THREE.DoubleSide })); beam.position.y = 10.5; g.add(beam); c.beam = beam;
-  } else { const d = new THREE.Sprite(new THREE.SpriteMaterial({ map: checkTexture(), depthWrite: false })); d.scale.setScalar(4); d.position.set(0, 13, 0); g.add(d); }
+  } else if (c.done) { const d = new THREE.Sprite(new THREE.SpriteMaterial({ map: checkTexture(), depthWrite: false })); d.scale.setScalar(4); d.position.set(0, 13, 0); g.add(d); }
   g.scale.setScalar(SCALE); return g;
 }
 
-/* ---------- reading the real map: buildings and roads near the player ---------- */
+/* ---------- reading the real map: buildings, roads, parks and food places near the player ---------- */
+const polyRings = g => g.type === 'Polygon' ? [g.coordinates[0]] : g.type === 'MultiPolygon' ? g.coordinates.map(p => p[0]) : [];
 function geoIndex() {
   const blds = map.querySourceFeatures('omt', { sourceLayer: 'building' }), roads = map.querySourceFeatures('omt', { sourceLayer: 'transportation' }), parks = [...map.querySourceFeatures('omt', { sourceLayer: 'park' }), ...map.querySourceFeatures('omt', { sourceLayer: 'landcover' }).filter(f => ['wood', 'grass'].includes(f.properties.class))];
-  const polys = []; blds.forEach(f => { const g = f.geometry; const rings = g.type === 'Polygon' ? [g.coordinates[0]] : g.type === 'MultiPolygon' ? g.coordinates.map(p => p[0]) : []; rings.forEach(r => polys.push(r.map(([x, y]) => toLocal(x, y)))); });
+  const polys = []; blds.forEach(f => polyRings(f.geometry).forEach(r => polys.push(r.map(([x, y]) => toLocal(x, y)))));
   const segs = []; roads.forEach(f => { const g = f.geometry; const lines = g.type === 'LineString' ? [g.coordinates] : g.type === 'MultiLineString' ? g.coordinates : []; lines.forEach(l => { for (let i = 1; i < l.length; i++) segs.push([toLocal(...l[i - 1]), toLocal(...l[i])]); }); });
-  const greens = []; parks.forEach(f => { const g = f.geometry; const rings = g.type === 'Polygon' ? [g.coordinates[0]] : g.type === 'MultiPolygon' ? g.coordinates.map(p => p[0]) : []; rings.forEach(r => greens.push(r.map(([x, y]) => toLocal(x, y)))); });
+  const greens = []; parks.forEach(f => polyRings(f.geometry).forEach(r => greens.push(r.map(([x, y]) => toLocal(x, y)))));
   const inside = (p, ring) => { let c = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const a = ring[i], b = ring[j]; if ((a.z > p.z) !== (b.z > p.z) && p.x < (b.x - a.x) * (p.z - a.z) / (b.z - a.z) + a.x) c = !c; } return c; };
   const bbox = r => { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; r.forEach(p => { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z); }); return { x0, x1, z0, z1 }; };
-  const pb = polys.map(r => ({ r, b: bbox(r) }));
-  const inBuilding = (p, pad = 0) => pb.some(({ r, b }) => p.x > b.x0 - pad && p.x < b.x1 + pad && p.z > b.z0 - pad && p.z < b.z1 + pad && (pad ? true : inside(p, r)));
-  const roadDist = p => { let m = 1e9; for (const [a, b] of segs) { const dx = b.x - a.x, dz = b.z - a.z, L = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.z - a.z) * dz) / L)), x = a.x + dx * t - p.x, z = a.z + dz * t - p.z, d = x * x + z * z; if (d < m) m = d; } return Math.sqrt(m); };
+  // spatial grid so lookups stay fast with thousands of buildings and roads
+  const CELL = 60, grid = new Map(), cell = (x, z) => Math.floor(x / CELL) + ',' + Math.floor(z / CELL);
+  const put = (b, item) => { for (let x = Math.floor(b.x0 / CELL); x <= Math.floor(b.x1 / CELL); x++) for (let z = Math.floor(b.z0 / CELL); z <= Math.floor(b.z1 / CELL); z++) { const k = x + ',' + z; (grid.get(k) || grid.set(k, { b: [], s: [] }).get(k))[item.t].push(item.v); } };
+  polys.forEach(r => put(bbox(r), { t: 'b', v: { r, b: bbox(r) } }));
+  segs.forEach(([a, b]) => put({ x0: Math.min(a.x, b.x), x1: Math.max(a.x, b.x), z0: Math.min(a.z, b.z), z1: Math.max(a.z, b.z) }, { t: 's', v: [a, b] }));
+  const near = (p, t) => { const out = new Set(), cx = Math.floor(p.x / CELL), cz = Math.floor(p.z / CELL); for (let x = cx - 1; x <= cx + 1; x++) for (let z = cz - 1; z <= cz + 1; z++) { const g = grid.get(x + ',' + z); if (g) g[t].forEach(v => out.add(v)); } return out; };
+  const inBuilding = (p, pad = 0) => { for (const { r, b } of near(p, 'b')) if (p.x > b.x0 - pad && p.x < b.x1 + pad && p.z > b.z0 - pad && p.z < b.z1 + pad && (pad ? true : inside(p, r))) return true; return false; };
+  const roadDist = p => { let m = 3600; for (const [a, b] of near(p, 's')) { const dx = b.x - a.x, dz = b.z - a.z, L = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.z - a.z) * dz) / L)), x = a.x + dx * t - p.x, z = a.z + dz * t - p.z, d = x * x + z * z; if (d < m) m = d; } return Math.sqrt(m); };
   return { inBuilding, roadDist, greens, inside, bbox, blds };
+}
+
+function pickCafes() {
+  const FOOD = ['cafe', 'fast_food', 'restaurant', 'bakery', 'ice_cream'];
+  const pois = map.querySourceFeatures('omt', { sourceLayer: 'poi' }).filter(f => FOOD.includes(f.properties.class) && (f.properties['name:en'] || f.properties.name) && f.geometry.type === 'Point');
+  const uniq = new Map(); pois.forEach(f => { const n = f.properties['name:en'] || f.properties.name; if (!uniq.has(n)) uniq.set(n, f); });
+  const list = [...uniq.values()].map(f => ({ f, p: toLocal(...f.geometry.coordinates) })).filter(x => Math.hypot(x.p.x, x.p.z) < 1100)
+    .sort((a, b) => (a.f.properties.class === 'cafe' ? -250 : 0) + Math.hypot(a.p.x, a.p.z) - ((b.f.properties.class === 'cafe' ? -250 : 0) + Math.hypot(b.p.x, b.p.z)));
+  const chosen = [];
+  for (const x of list) { if (chosen.length >= 9) break; if (chosen.some(c => c.pos.distanceTo(x.p) < 120)) continue;
+    const pr = x.f.properties, k = kindOf(pr), pal = PALETTE[chosen.length % PALETTE.length];
+    chosen.push({ name: pr['name:en'] || pr.name, ar: pr['name:ar'] && pr['name:ar'] !== pr['name:en'] ? pr['name:ar'] : '', kind: k.label, emoji: k.emoji, roof: k.roof, color: pal[0], accent: pal[1], pos: x.p, lnglat: { lng: x.f.geometry.coordinates[0], lat: x.f.geometry.coordinates[1] } }); }
+  // three new cafés hold a key, one is already done (1 of 3 keys)
+  chosen.forEach((c, i) => { c.key = i === 0 || i === 2 || i === 3; c.done = i === 1; });
+  return chosen;
 }
 
 function buildWorld() {
   world.clear(); const G = geoIndex();
-  // a free spot near a target: off the buildings, close to a road
-  const spot = (x, z, clear) => { for (let r = 0; r < 160; r += 8) for (let a = 0; a < 6.28; a += .5) { const p = new THREE.Vector3(x + Math.cos(a) * r, 0, z + Math.sin(a) * r); if (!G.inBuilding(p, clear) && G.roadDist(p) < 45 && G.roadDist(p) > clear * .7) return p; } return new THREE.Vector3(x, 0, z); };
-  // Koinz in his cage, a short walk away
-  const cp = spot(80, -140, 40); const plaza = new THREE.Group(); plaza.position.copy(cp); world.add(plaza); S.cage = cp;
-  const p1 = new THREE.Mesh(new THREE.CylinderGeometry(12, 13, .5, 40), mat('#d8bf8e', { roughness: 1 })); p1.position.y = .25; plaza.add(p1);
-  const p2 = new THREE.Mesh(new THREE.CylinderGeometry(5.6, 6.4, 1.6, 8), mat('#8b5cc7')); p2.position.y = 1.2; plaza.add(p2);
-  for (let i = 0; i < 8; i++) { const a = i / 8 * 6.28, l = new THREE.Mesh(new THREE.CylinderGeometry(.25, .3, 3.6, 6), mat('#6e3fb0')); l.position.set(Math.cos(a) * 10, 1.8, Math.sin(a) * 10); plaza.add(l); const b = new THREE.Mesh(new THREE.SphereGeometry(.5, 10, 8), mat('#fff3c4', { emissive: '#ffcf66', emissiveIntensity: .8 })); b.position.set(Math.cos(a) * 10, 3.8, Math.sin(a) * 10); plaza.add(b); }
-  plaza.scale.setScalar(SCALE * .9); cageSprite && plaza.add(cageSprite);
-  const glow = glowSprite('rgba(185,120,255,.55)', 30); glow.position.set(0, 10, -1); plaza.add(glow);
-  // cafés in a ring around the player, each on a free lot by a road
-  CAFES.forEach((c, i) => { const a = -1.2 + c.at[0], d = 260 + (i % 2) * 140; const p = spot(Math.cos(a) * d, Math.sin(a) * d, 45); const g = cafeModel(c); g.position.copy(p); g.rotation.y = R(-.3, .3); world.add(g); c.group = g; c.pos = p; c.lnglat = toLngLat(p); });
+  CAFES = pickCafes();
+  CAFES.forEach(c => { const g = cafeModel(c); g.position.copy(c.pos); g.rotation.y = R(-.4, .4); world.add(g); c.group = g; });
   // trees: dense in parks, scattered along the streets, never inside a building or on a road
   const pts = [];
-  G.greens.forEach(r => { const b = G.bbox(r), area = (b.x1 - b.x0) * (b.z1 - b.z0), n = Math.min(260, area / 160); for (let i = 0; i < n; i++) { const p = new THREE.Vector3(R(b.x0, b.x1), 0, R(b.z0, b.z1)); if (Math.hypot(p.x, p.z) < 950 && G.inside(p, r) && G.roadDist(p) > 7) pts.push(p); } });
-  for (let i = 0; i < 4500 && pts.length < 1800; i++) { const a = R(0, 6.28), d = Math.sqrt(rand()) * 900, p = new THREE.Vector3(Math.cos(a) * d, 0, Math.sin(a) * d), rd = G.roadDist(p); if (rd < 8 || rd > 22 || G.inBuilding(p, 3)) continue; pts.push(p); }
-  const keep = pts.filter(p => CAFES.every(c => p.distanceTo(c.pos) > 50) && p.distanceTo(S.cage) > 70);
-  const pine = keep.filter((_, i) => i % 3), round = keep.filter((_, i) => !(i % 3)), o = new THREE.Object3D();
-  const inst = (geo, m, list, y, sc) => { const im = new THREE.InstancedMesh(geo, m, list.length); list.forEach((p, i) => { const s = sc * (.85 + (i * 7 % 6) * .07); o.position.set(p.x, y * s, p.z); o.rotation.set(0, i, 0); o.scale.setScalar(s); o.updateMatrix(); im.setMatrixAt(i, o.matrix); }); world.add(im); };
-  const T = 3; // trees a bit bigger than life, like a game
-  inst(new THREE.CylinderGeometry(.28, .38, 2, 6), mat('#6e4527'), keep, 1, T);
+  G.greens.forEach(r => { const b = G.bbox(r), area = (b.x1 - b.x0) * (b.z1 - b.z0), n = Math.min(300, area / 140); for (let i = 0; i < n; i++) { const p = new THREE.Vector3(R(b.x0, b.x1), 0, R(b.z0, b.z1)); if (Math.hypot(p.x, p.z) < 1000 && G.inside(p, r) && G.roadDist(p) > 7 && !G.inBuilding(p)) pts.push(p); } });
+  for (let i = 0; i < 9000 && pts.length < 2600; i++) { const a = R(0, 6.28), d = Math.sqrt(rand()) * 1000, p = new THREE.Vector3(Math.cos(a) * d, 0, Math.sin(a) * d), rd = G.roadDist(p); if (rd < 8 || rd > 26 || G.inBuilding(p, 3)) continue; pts.push(p); }
+  const keep = pts.filter(p => CAFES.every(c => p.distanceTo(c.pos) > 46));
+  const pine = keep.filter((_, i) => i % 3), round = keep.filter((_, i) => !(i % 3)), palm = round.filter((_, i) => i % 2), bushy = round.filter((_, i) => !(i % 2)), o = new THREE.Object3D();
+  const inst = (geo, m, list, y, sc, flat) => { const im = new THREE.InstancedMesh(geo, m, list.length); list.forEach((p, i) => { const s = sc * (.85 + (i * 7 % 6) * .07); o.position.set(p.x + (flat ? 2 : 0), flat ? .08 : y * s, p.z + (flat ? 2 : 0)); o.rotation.set(flat ? -Math.PI / 2 : 0, flat ? 0 : i, 0); o.scale.setScalar(s); o.updateMatrix(); im.setMatrixAt(i, o.matrix); }); world.add(im); return im; };
+  const T = 3;
+  inst(new THREE.CircleGeometry(2.2, 10), new THREE.MeshBasicMaterial({ color: '#1d3a12', transparent: true, opacity: .22, depthWrite: false }), keep, 0, T, true); // soft shadows under the trees
+  inst(new THREE.CylinderGeometry(.28, .38, 2, 6), mat('#6e4527'), pine.concat(bushy), 1, T);
   inst(new THREE.ConeGeometry(1.9, 3.6, 7), mat('#1f6e3a'), pine, 2.9, T); inst(new THREE.ConeGeometry(1.5, 3, 7), mat('#2a8044'), pine, 4.4, T); inst(new THREE.ConeGeometry(1.05, 2.3, 7), mat('#1a5f33'), pine, 5.7, T);
-  [['#3b8f3a', 0], ['#58a83c', 1], ['#7db43f', 2]].forEach(([c, k]) => inst(new THREE.IcosahedronGeometry(2.1, 0), mat(c), round.filter((_, i) => i % 3 === k), 3.3, T));
+  [['#3b8f3a', 0], ['#58a83c', 1], ['#7db43f', 2]].forEach(([c, k]) => inst(new THREE.IcosahedronGeometry(2.1, 0), mat(c), bushy.filter((_, i) => i % 3 === k), 3.3, T));
+  // palms, a nod to Riyadh: a tall trunk and a star of leaves
+  inst(new THREE.CylinderGeometry(.22, .32, 6, 6), mat('#9a6a3c'), palm, 3, T);
+  for (let k = 0; k < 6; k++) { const leaf = new THREE.ConeGeometry(.55, 3.4, 4); leaf.rotateZ(Math.PI / 2.4); leaf.translate(1.5, 0, 0); leaf.rotateY(k / 6 * Math.PI * 2); inst(leaf, mat(k % 2 ? '#2f8a3a' : '#43a046'), palm, 6.1, T); }
   // bushes and flowers along the pavements
-  const small = []; for (let i = 0; i < 3000 && small.length < 900; i++) { const a = R(0, 6.28), d = Math.sqrt(rand()) * 700, p = new THREE.Vector3(Math.cos(a) * d, 0, Math.sin(a) * d), rd = G.roadDist(p); if (rd < 6 || rd > 13 || G.inBuilding(p, 1)) continue; small.push(p); }
+  const small = []; for (let i = 0; i < 5000 && small.length < 1400; i++) { const a = R(0, 6.28), d = Math.sqrt(rand()) * 800, p = new THREE.Vector3(Math.cos(a) * d, 0, Math.sin(a) * d), rd = G.roadDist(p); if (rd < 6 || rd > 13 || G.inBuilding(p, 1)) continue; small.push(p); }
   inst(new THREE.IcosahedronGeometry(1, 0), mat('#3f8a35'), small.filter((_, i) => i % 2), .5, 2);
-  ['#ffd23f', '#ff7eb0', '#ffffff'].forEach((c, k) => inst(new THREE.SphereGeometry(.4, 6, 4), mat(c, { emissive: c, emissiveIntensity: .2 }), small.filter((_, i) => i % 6 === k * 2), .4, 2));
+  ['#ffd23f', '#ff7eb0', '#ffffff', '#b48ae6'].forEach((c, k) => inst(new THREE.SphereGeometry(.4, 6, 4), mat(c, { emissive: c, emissiveIntensity: .2 }), small.filter((_, i) => i % 8 === k * 2), .4, 2));
   buildHouses(G.blds);
   paintKeys();
 }
@@ -158,7 +179,7 @@ function buildHouses(feats) {
       const pts = r.map(([x, y]) => toLocal(x, y)); if (pts.length < 4) continue;
       let cx = 0, cz = 0; pts.forEach(p => { cx += p.x; cz += p.z; }); cx /= pts.length; cz /= pts.length;
       if (Math.hypot(cx, cz) > RADIUS) continue;
-      if (CAFES.some(k => k.pos && Math.hypot(k.pos.x - cx, k.pos.z - cz) < 48) || (S.cage && Math.hypot(S.cage.x - cx, S.cage.z - cz) < 60)) continue;
+      if (CAFES.some(k => k.pos && Math.hypot(k.pos.x - cx, k.pos.z - cz) < 30)) continue;
       const key = Math.round(cx) + ',' + Math.round(cz); if (seen.has(key)) continue; seen.add(key);
       const h = Math.min(22, Math.max(5, +(f.properties.render_height || 7))) * 1.1, hash = Math.abs(Math.round(cx * 7 + cz * 13));
       const wall = WALLS[hash % WALLS.length], roof = ROOFS[(hash >> 3) % ROOFS.length]; // mostly warm terracotta, a few blue and lilac roofs
@@ -175,18 +196,6 @@ function buildHouses(feats) {
 }
 const toLngLat = p => new ML.MercatorCoordinate(origin.x + p.x * meter, origin.y + p.z * meter, 0).toLngLat();
 
-// the caged K: the cage image with the live face from the face rig
-let cageSprite;
-async function makeCage() {
-  const c = window.CHARS && window.CHARS.cage0; if (!c) return;
-  const load = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
-  const img = await load('/' + c.img.replace(/^\//, '')), face = await load('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(c.svg));
-  const cv = document.createElement('canvas'); cv.width = c.pw; cv.height = c.ph; const x = cv.getContext('2d'); x.drawImage(img, 0, 0, c.pw, c.ph);
-  const [[a, b, e], [cc, d, f]] = c.rt; x.setTransform(a, cc, b, d, e, f); x.drawImage(face, 0, 0);
-  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
-  cageSprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true })); const h = 17; cageSprite.scale.set(h * c.pw / c.ph, h, 1); cageSprite.position.set(0, 11, 0);
-}
-
 /* ---------- animation ---------- */
 const clock = new THREE.Clock(); let flying = [];
 function animate() {
@@ -196,7 +205,6 @@ function animate() {
     if (c.char && c.char.userData.spin) c.char.rotation.y = t * .8;
     c.char && c.char.children.forEach(m => { if (m.userData.steam !== undefined) { const k = (t * .8 + m.userData.steam * .33) % 1; m.position.y = 4 + k * 3; m.material.opacity = .75 * (1 - k); } });
   });
-  if (cageSprite) cageSprite.position.y = 11 + Math.sin(t * 1.6) * .3;
   flying = flying.filter(f => f(t));
 }
 
@@ -213,60 +221,67 @@ map.on('click', e => {
 function openCafe(c) {
   current = c; S.follow = false; $('fGps').classList.remove('live');
   map.easeTo({ center: c.lnglat, zoom: 17.4, pitch: 60, duration: 1100, offset: [0, innerHeight * .12] });
-  $('cLogo').textContent = c.emoji; $('cLogo').style.background = c.accent; $('cName').textContent = c.name;
+  $('cLogo').textContent = c.emoji; $('cLogo').style.background = c.accent; $('cName').textContent = c.name; $('cName').title = c.ar || '';
   const from = S.you || S.center, m = Math.round(distM(from, [c.lnglat.lng, c.lnglat.lat]));
-  $('cMeta').textContent = `${c.kind} · ${m < 1000 ? m + ' m' : (m / 1000).toFixed(1) + ' km'} away`;
-  const done = !c.key; $('cTag').classList.toggle('done', done); $('cTag').querySelector('span').textContent = done ? 'Key collected ✓' : 'New for you · earns a key';
-  $('cBtn').disabled = done; $('cBtn').textContent = done ? 'You already got this key' : 'Order here · get a key';
+  $('cMeta').textContent = `${c.ar ? c.ar + ' · ' : ''}${c.kind} · ${m < 1000 ? m + ' m' : (m / 1000).toFixed(1) + ' km'} ${S.you ? 'from you' : 'away'}`;
+  const done = !c.key && c.done, plain = !c.key && !c.done; $('cTag').style.display = plain ? 'none' : ''; $('cTag').classList.toggle('done', done); $('cTag').querySelector('span').textContent = done ? 'Key collected ✓' : 'New for you · earns a key';
+  $('cBtn').disabled = done; $('cBtn').textContent = done ? 'You already got this key' : plain ? 'Order here' : 'Order here · get a key';
   $('card').classList.add('on');
 }
 function closeCard() { $('card').classList.remove('on'); current = null; }
 $('cClose').onclick = closeCard;
 $('cBtn').onclick = () => {
-  const c = current; if (!c || !c.key) return; c.key = false; closeCard();
+  const c = current; if (!c) return; if (!c.key) { closeCard(); toast('Order placed ✓', 'This café has no key this week'); return; } c.key = false; c.done = true; closeCard();
   const k = c.keyObj; c.group.remove(k); world.add(k); c.halo.visible = c.beam.visible = false;
-  const from = c.pos.clone().setY(16 * SCALE), to = S.cage.clone().setY(30 * SCALE * .9), t0 = clock.getElapsedTime(); k.scale.setScalar(1.9 * SCALE);
-  map.easeTo({ center: toLngLat(new THREE.Vector3().lerpVectors(c.pos, S.cage, .5)), zoom: 16, pitch: 55, duration: 1200 });
-  flying.push(t => { const u = Math.min(1, (t - t0) / 1.6), e = 1 - Math.pow(1 - u, 3); k.position.lerpVectors(from, to, e); k.position.y += Math.sin(u * Math.PI) * 120; k.rotation.y = t * 6;
-    if (u >= 1) { world.remove(k); S.keys++; paintKeys(); const ck = new THREE.Sprite(new THREE.SpriteMaterial({ map: checkTexture(), depthWrite: false })); ck.scale.setScalar(4); ck.position.set(0, 13, 0); c.group.add(ck); toast(S.keys >= 3 ? 'All 3 keys! 🎉' : `Key ${S.keys} of 3`, S.keys >= 3 ? 'Koinz is breaking free' : 'It flew to the cage'); return false; } return true; });
+  const from = c.pos.clone().setY(16 * SCALE), t0 = clock.getElapsedTime(); k.position.copy(from); k.scale.setScalar(1.9 * SCALE);
+  map.easeTo({ center: c.lnglat, zoom: 16.4, pitch: 58, duration: 1000 });
+  // the key spins up into the sky, then lands in the mission bar
+  flying.push(t => { const u = Math.min(1, (t - t0) / 1.3), e = u * u; k.position.y = from.y + e * 420; k.rotation.y = t * 8; k.scale.setScalar(1.9 * SCALE * (1 + u * .4));
+    if (u >= 1) { world.remove(k); S.keys++; paintKeys(); keyDots[S.keys - 1] && keyDots[S.keys - 1].animate([{ transform: 'scale(1.8)' }, { transform: 'scale(1)' }], { duration: 500, easing: 'cubic-bezier(.2,1.6,.4,1)' });
+      const ck = new THREE.Sprite(new THREE.SpriteMaterial({ map: checkTexture(), depthWrite: false })); ck.scale.setScalar(4); ck.position.set(0, 13, 0); c.group.add(ck);
+      toast(S.keys >= 3 ? 'All 3 keys! 🎉' : `Key ${S.keys} of 3`, S.keys >= 3 ? 'Koinz is on his way' : `${3 - S.keys} more to go`); return false; } return true; });
 };
 let toastT; function toast(a, b) { const t = $('toast'); t.innerHTML = a + (b ? `<small>${b}</small>` : ''); t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 1700); }
 const distM = (a, b) => { const R0 = 6371e3, r = x => x * Math.PI / 180, dLat = r(b[1] - a[1]), dLng = r(b[0] - a[0]), h = Math.sin(dLat / 2) ** 2 + Math.cos(r(a[1])) * Math.cos(r(b[1])) * Math.sin(dLng / 2) ** 2; return 2 * R0 * Math.asin(Math.sqrt(h)); };
 
-/* ---------- live location ---------- */
+/* ---------- live location: only when the user asks for it ---------- */
 let youMarker;
 function showYou(ll) {
   S.you = ll;
   if (!youMarker) { const el = document.createElement('div'); el.className = 'you'; youMarker = new ML.Marker({ element: el }).setLngLat(ll).addTo(map); } else youMarker.setLngLat(ll);
   if (S.follow) map.easeTo({ center: ll, duration: 800 });
 }
-function startGps(first) {
-  if (!navigator.geolocation) { status(false, 'No GPS in this browser'); first && begin(RIYADH); return; }
+function status(on, txt) { $('status').classList.toggle('on', on); $('status').querySelector('span').textContent = txt; }
+function startGps() {
+  if (!navigator.geolocation) { toast('Location is not available', 'in this browser'); return; }
+  status(false, 'Finding you…'); let first = true;
   S.watch = navigator.geolocation.watchPosition(p => {
     const ll = [p.coords.longitude, p.coords.latitude]; status(true, `Live · ±${Math.round(p.coords.accuracy)} m`);
-    if (first) { first = false; S.follow = true; $('fGps').classList.add('live'); begin(ll); }
-    showYou(ll);
-  }, () => { status(false, 'Location off · showing Riyadh'); if (first) { first = false; begin(RIYADH); } }, { enableHighAccuracy: true, maximumAge: 2000, timeout: 12000 });
+    if (first) { first = false; S.follow = true; $('fGps').classList.add('live'); showYou(ll);
+      // far from the current world? build the map around the user, with the cafés near them
+      if (distM(ll, S.center) > 1500) begin(ll, true); else map.flyTo({ center: ll, zoom: 16.6, pitch: 60, duration: 1600 }); }
+    else showYou(ll);
+  }, err => { S.watch = null; status(false, 'Location off · Al Muruj, Riyadh'); toast('Location is off', err.code === 1 ? 'Allow it in your browser to see your area' : 'Could not find you'); }, { enableHighAccuracy: true, maximumAge: 2000, timeout: 15000 });
 }
-function status(on, txt) { $('status').classList.toggle('on', on); $('status').querySelector('span').textContent = txt; }
-$('fGps').onclick = () => { if (S.watch === null) { startGps(false); } S.follow = !S.follow || !S.you; $('fGps').classList.toggle('live', S.follow); if (S.you && S.follow) map.easeTo({ center: S.you, zoom: 16.6, pitch: 60, duration: 900 }); };
-$('fCage').onclick = () => { if (S.cage) { S.follow = false; $('fGps').classList.remove('live'); map.easeTo({ center: toLngLat(S.cage), zoom: 17, pitch: 60, duration: 1000 }); } };
+$('fGps').onclick = () => {
+  if (S.watch === null) { startGps(); return; }
+  S.follow = !S.follow; $('fGps').classList.toggle('live', S.follow); if (S.you && S.follow) map.easeTo({ center: S.you, zoom: 16.6, pitch: 60, duration: 900 });
+};
 map.on('dragstart', () => { S.follow = false; $('fGps').classList.remove('live'); });
 
-/* ---------- start: drop from the sky onto the player ---------- */
+/* ---------- start: drop from the sky onto Al Muruj ---------- */
 let mapReady = false, pending = null;
-map.on('load', () => { mapReady = true; map.addLayer(world3d); if (pending) begin(pending); });
-async function begin(center) {
-  if (!mapReady) { pending = center; return; } pending = null;
-  S.center = center; origin = ML.MercatorCoordinate.fromLngLat(center, 0); meter = origin.meterInMercatorCoordinateUnits();
-  await makeCage();
-  map.jumpTo({ center, zoom: 15.6, pitch: 0 }); // load the tiles around the player first
+map.on('load', () => { mapReady = true; map.addLayer(world3d); if (pending) begin(...pending); });
+function begin(center, keepYou) {
+  if (!mapReady) { pending = [center, keepYou]; return; } pending = null;
+  closeCard(); S.center = center; S.keys = 1; origin = ML.MercatorCoordinate.fromLngLat(center, 0); meter = origin.meterInMercatorCoordinateUnits();
+  map.jumpTo({ center, zoom: 15.4, pitch: 0, bearing: 0 }); // load the tiles around the spot first
   map.once('idle', () => {
-    buildWorld();
-    map.jumpTo({ center, zoom: 13.4, pitch: 0, bearing: 0 });
-    map.flyTo({ center, zoom: 16.4, pitch: 62, bearing: -22, duration: 3600, curve: 1.3, essential: true });
+    buildWorld(); $('loading').classList.add('off');
+    map.jumpTo({ center, zoom: 13.6, pitch: 0, bearing: 0 });
+    map.flyTo({ center, zoom: 16.3, pitch: 62, bearing: -22, duration: 3400, curve: 1.3, essential: true });
   });
 }
-$('askGo').onclick = () => { $('ask').classList.add('off'); startGps(true); };
-$('askSkip').onclick = () => { $('ask').classList.add('off'); status(false, 'Location off · showing Riyadh'); begin(RIYADH); };
-window.__live = { map, CAFES, openCafe, begin, S };
+status(false, 'Al Muruj, Riyadh');
+begin(RIYADH);
+window.__live = { map, get CAFES() { return CAFES; }, openCafe, begin, S };

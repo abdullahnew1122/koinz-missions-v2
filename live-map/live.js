@@ -54,7 +54,7 @@ map.dragRotate.enable(); map.touchZoomRotate.enableRotation();
 /* ---------- 3D: a real-scale lawn under the streets, and the world on top (two three.js custom layers) ---------- */
 const scene = new THREE.Scene(), gscene = new THREE.Scene(), sscene = new THREE.Scene(), cam = new THREE.Camera();
 scene.add(new THREE.HemisphereLight('#cfe0ff', '#4d5530', .8));
-const SUN = new THREE.Vector3(-70, 52, 48).normalize(); // low afternoon sun from the south-west
+const SUN = new THREE.Vector3(-80, 50, -22).normalize(); // low afternoon sun from the west, shadows fall to the side of the view
 const sun = new THREE.DirectionalLight('#ffdcae', 3.7); sun.position.copy(SUN).multiplyScalar(100); scene.add(sun);
 let origin, meter, renderer, TX = {};
 const toLocal = (lng, lat) => { const m = ML.MercatorCoordinate.fromLngLat([lng, lat], 0); return new THREE.Vector3((m.x - origin.x) / meter, 0, (m.y - origin.y) / meter); };
